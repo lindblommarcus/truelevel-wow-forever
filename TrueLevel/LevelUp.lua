@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Smörgås
+-- SPDX-License-Identifier: GPL-3.0-only
+
 local _, addon = ...
 
 addon.bannerSize = { min = 70, max = 140, step = 5, default = 100, baseScale = 1.3 }

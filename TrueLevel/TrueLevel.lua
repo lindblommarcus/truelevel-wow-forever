@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Smörgås
+-- SPDX-License-Identifier: GPL-3.0-only
+
 local addonName, addon = ...
 
 addon.levelTextSize = { min = 50, max = 120, step = 10, default = 100 }
@@ -50,7 +53,7 @@ local function LoadSettings(saved)
     saved = type(saved) == "table" and saved or {}
     local precision = saved.precision
     if precision ~= 0 and precision ~= 1 and precision ~= 2 then
-        precision = 1
+        precision = 0
     end
     local method = labels[saved.method] and saved.method or (saved.replace == true and "reward" or "actual")
     local lastCalculatedMethod = method ~= "actual" and method or saved.lastCalculatedMethod

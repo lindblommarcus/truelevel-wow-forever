@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Smörgås
+-- SPDX-License-Identifier: GPL-3.0-only
+
 local _, addon = ...
 local window
 local rows = {}
@@ -339,12 +342,13 @@ function addon.RefreshSettings(values, earnedXP, unavailableReason, frameStatus,
     end
     local settings = addon.settings
     local calculatedMethodSelected = settings.method ~= "actual"
+    local methodPrecision = 2
     for key, row in pairs(rows) do
         local value = values[key]
         row.radio:SetChecked(settings.method == key)
-        local precision = key == "actual" and 0 or settings.precision
-        row.value:SetText(value and addon.FormatLevel(value, precision) or "—")
-        row.progress:SetText(value and addon.FormatProgress(value, settings.precision) or "—")
+        local levelPrecision = key == "actual" and 0 or methodPrecision
+        row.value:SetText(value and addon.FormatLevel(value, levelPrecision) or "—")
+        row.progress:SetText(value and addon.FormatProgress(value, methodPrecision) or "—")
     end
     local earnedText = earnedXP and string.format("%d", earnedXP) or "—"
     totalXPText:SetText(string.format("Total XP earned: %s/%d", earnedText, addon.totalXP))

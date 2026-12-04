@@ -1,7 +1,11 @@
+-- SPDX-FileCopyrightText: 2026 Smörgås
+-- SPDX-License-Identifier: GPL-3.0-only
+
 local _, addon = ...
 
 -- Medians of eligible individual quest XP records in Polestar forever-db 2026.11.2.
--- Source and filtering details are in README.md.
+-- Derived 2026-12-04 by filtering, grouping by level and calculating medians.
+-- See README.md and THIRD-PARTY-NOTICES.md for sources and licensing.
 addon.referenceQuestXP = {
       40,   85,  250,  270,  340,  270,  625,  700,  600,  420, -- 1-10
      650,  900,  675,  750,  925,  875, 1250, 1350, 1450,  775, -- 11-20
