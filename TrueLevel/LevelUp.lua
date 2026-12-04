@@ -1,0 +1,167 @@
+local _, addon = ...
+
+addon.bannerSize = { min = 70, max = 140, step = 5, default = 100, baseScale = 1.3 }
+addon.defaultBannerColor = { r = 0.78, g = 0.69, b = 1 }
+
+local bannerWidth, bannerHeight = 416, 108
+local levelUpSound = 888
+local banner, outline
+local previewLevel
+local lastMethod, lastEarnedXP, lastMilestone, lastActualLevel
+
+local function GetBannerScale()
+    return addon.bannerSize.baseScale * addon.settings.bannerSizePercent / 100
+end
+
+local function CreateBannerFrame()
+    local frame = CreateFrame("Frame", nil, UIParent)
+    frame:SetSize(bannerWidth, bannerHeight)
+    frame:SetPoint("TOP", UIParent, "TOP", 0, -155)
+    frame:SetFrameStrata("FULLSCREEN")
+    frame:EnableMouse(false)
+    frame:Hide()
+    return frame
+end
+
+local function CreateBannerOutline()
+    local frame = CreateBannerFrame()
+    for _, edge in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local line = frame:CreateTexture(nil, "ARTWORK")
+        line:SetColorTexture(1, 1, 1, 0.85)
+        line:SetPoint(edge)
+        if edge == "TOP" or edge == "BOTTOM" then
+            line:SetSize(bannerWidth, 2)
+        else
+            line:SetSize(2, bannerHeight)
+        end
+    end
+    frame:SetScript("OnUpdate", function(self)
+        if IsMouseButtonDown("LeftButton") then
+            local scale = GetBannerScale()
+            if self:GetScale() ~= scale then
+                self:SetScale(scale)
+            end
+        else
+            self:Hide()
+        end
+    end)
+    return frame
+end
+
+function addon.SetBannerSizePreview(shown)
+    if shown and addon.settings.method ~= "actual" then
+        outline = outline or CreateBannerOutline()
+        outline:SetScale(GetBannerScale())
+        outline:Show()
+    elseif outline then
+        outline:Hide()
+    end
+end
+
+local function CreateBanner()
+    local frame = CreateBannerFrame()
+
+    local shadow = frame:CreateTexture(nil, "BACKGROUND")
+    shadow:SetAtlas("levelup-shadow-upper")
+    shadow:SetAllPoints()
+    shadow:SetAlpha(0.8)
+
+    frame.lines = {}
+    for index = 1, 2 do
+        local line = frame:CreateTexture(nil, "ARTWORK")
+        line:SetAtlas("levelup-bar-white")
+        line:SetSize(bannerWidth - 40, 5)
+        frame.lines[index] = line
+    end
+    local topLine, bottomLine = frame.lines[1], frame.lines[2]
+    local textPadding = 10
+    topLine:SetPoint("TOP", frame, "TOP", 0, -6)
+
+    frame.caption = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+    frame.caption:SetPoint("TOP", topLine, "BOTTOM", 0, -textPadding)
+    frame.caption:SetText("You've Reached")
+    frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+    frame.title:SetPoint("TOP", frame.caption, "BOTTOM", 0, -4)
+    frame.title:SetTextScale(1.45)
+    bottomLine:SetPoint("TOP", frame.title, "BOTTOM", 0, -textPadding)
+
+    local animation = frame:CreateAnimationGroup()
+    local appear = animation:CreateAnimation("Alpha")
+    appear:SetFromAlpha(0)
+    appear:SetToAlpha(1)
+    appear:SetDuration(0.25)
+    appear:SetEndDelay(4.5)
+    appear:SetOrder(1)
+
+    local fade = animation:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0)
+    fade:SetDuration(0.45)
+    fade:SetOrder(2)
+    animation:SetToFinalAlpha(true)
+    animation:SetScript("OnFinished", function() frame:Hide() end)
+    frame.animation = animation
+    return frame
+end
+
+local function FormatBannerLevel(level)
+    return ("TrueLevel %d"):format(level)
+end
+
+local function PlayCelebration(title, playDing)
+    local color = addon.settings.bannerColor
+    banner = banner or CreateBanner()
+    banner:SetScale(GetBannerScale())
+    banner.title:SetText(title)
+    banner.title:SetTextColor(color.r, color.g, color.b)
+    for _, line in ipairs(banner.lines) do
+        line:SetVertexColor(color.r, color.g, color.b)
+    end
+    banner:SetAlpha(1)
+    banner:Show()
+    banner.animation:Restart()
+    if playDing then
+        PlaySound(levelUpSound, "SFX", true)
+    end
+end
+
+function addon.PreviewLevelUp(mode)
+    if not previewLevel then
+        return
+    end
+    local title
+    if mode == "percent" then
+        local percent = previewLevel * 100 / addon.maxLevel
+        title = ("%d%%"):format(math.min(math.floor(percent) + 1, 100))
+    else
+        title = FormatBannerLevel(math.min(math.floor(previewLevel) + 1, addon.maxLevel))
+    end
+    PlayCelebration(title, true)
+end
+
+function addon.UpdateLevelUpCelebration(method, value, earnedXP, actualLevel)
+    previewLevel = method ~= "actual" and value or nil
+    if method ~= lastMethod then
+        lastMethod = method
+        lastEarnedXP, lastMilestone, lastActualLevel = nil, nil, nil
+    end
+    if method == "actual" or not value or not earnedXP then
+        return
+    end
+
+    local milestone = math.floor(value)
+    if lastEarnedXP and earnedXP < lastEarnedXP then
+        return
+    end
+    local crossed = lastEarnedXP and earnedXP > lastEarnedXP and milestone > lastMilestone
+    -- Let the game supply the ding when the character also gains an actual level.
+    local playDing = actualLevel == lastActualLevel
+    lastEarnedXP, lastMilestone, lastActualLevel = earnedXP, milestone, actualLevel
+    local settings = addon.settings
+    local mode = settings.displayMode
+    if crossed and settings.celebrateLevelUps[mode] then
+        local title = mode == "percent" and addon.FormatProgress(milestone, settings.precision)
+            or FormatBannerLevel(milestone)
+        PlayCelebration(title, playDing)
+    end
+end

@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: TrueLevel
+## Notes: Track Raw XP And Reward-Adjusted Progression To Level 60 In WoW Forever.
+## Version: 0.7.14
+## SavedVariables: TrueLevelDB
+
+Data.lua
+QuestExperience.lua
+Progression.lua
+PlayerFrame.lua
+ExperienceBar.lua
+LevelUp.lua
+Settings.lua
+Minimap.lua
+TrueLevel.lua
