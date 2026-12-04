@@ -18,12 +18,10 @@ local bannerSizeLabel, bannerSizeSlider, bannerSizeValue
 local explanations = {
     raw = {
         "Your earned XP divided by the total XP needed for level 60, scaled to 0–60. Ignores increasing XP rewards.",
-        "Source: Forever's LevelExperience table.",
     },
     reward = {
-        "Accounts for increasing XP rewards by averaging progression based on same-level monster XP and median quest XP.",
-        "Measures reward-adjusted progression, not playtime.",
-        "Reference data from Forever's LevelExperience table, Wowhead (kill rewards), and Polestar (quest rewards).",
+        "Adjusts your level based on how much XP monsters and quests reward at each level.",
+        "For example, regular level 42 corresponds to roughly TrueLevel 30, meaning you are halfway to level 60.",
     },
 }
 
