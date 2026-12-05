@@ -20,11 +20,11 @@ local bannerSizeLabel, bannerSizeSlider, bannerSizeValue
 
 local explanations = {
     raw = {
-        "Your earned XP divided by the total XP needed for level 60, scaled to 0–60. Ignores increasing XP rewards.",
+        "Your earned XP divided by the total XP needed for level 60, shown on a 1–60 scale. Ignores increasing XP rewards.",
     },
     reward = {
         "Adjusts your level based on how much XP monsters and quests reward at each level.",
-        "For example, regular level 42 corresponds to roughly TrueLevel 30, meaning you are halfway to level 60.",
+        "For example, reaching regular level 42 puts you at about TrueLevel 30.6, or 50% of the way to level 60.",
     },
 }
 
@@ -336,7 +336,7 @@ local function CreateWindow()
     end)
 end
 
-function addon.RefreshSettings(values, earnedXP, unavailableReason, frameStatus, sizePercent)
+function addon.RefreshSettings(actualLevel, progressByMethod, earnedXP, unavailableReason, frameStatus, sizePercent)
     if not window or not window:IsShown() then
         return
     end
@@ -344,14 +344,19 @@ function addon.RefreshSettings(values, earnedXP, unavailableReason, frameStatus,
     local calculatedMethodSelected = settings.method ~= "actual"
     local methodPrecision = 2
     for key, row in pairs(rows) do
-        local value = values[key]
+        local progress = progressByMethod[key]
+        local levelText = progress and addon.FormatLevel(progress, methodPrecision)
+        if key == "actual" and actualLevel then
+            levelText = string.format("%d", actualLevel)
+            progress = actualLevel / addon.maxLevel
+        end
         row.radio:SetChecked(settings.method == key)
-        local levelPrecision = key == "actual" and 0 or methodPrecision
-        row.value:SetText(value and addon.FormatLevel(value, levelPrecision) or "—")
-        row.progress:SetText(value and addon.FormatProgress(value, methodPrecision) or "—")
+        row.value:SetText(levelText or "—")
+        row.progress:SetText(progress and addon.FormatProgress(progress, methodPrecision) or "—")
     end
     local earnedText = earnedXP and string.format("%d", earnedXP) or "—"
-    totalXPText:SetText(string.format("Total XP earned: %s/%d", earnedText, addon.totalXP))
+    local totalText = addon.totalXP and string.format("%d", addon.totalXP) or "—"
+    totalXPText:SetText(string.format("Total XP earned: %s/%s", earnedText, totalText))
 
     SetControlTextEnabled(badgeHeading, calculatedMethodSelected)
     SetControlTextEnabled(displayLabel, calculatedMethodSelected)
@@ -373,7 +378,7 @@ function addon.RefreshSettings(values, earnedXP, unavailableReason, frameStatus,
         calculatedMethodSelected and settings.showTrueLevelOnExperienceBar)
 
     SetControlTextEnabled(levelUpHeading, calculatedMethodSelected)
-    local canPreview = calculatedMethodSelected and values[settings.method] ~= nil
+    local canPreview = progressByMethod[settings.method] ~= nil
     for mode, row in pairs(levelUpRows) do
         RefreshCheckButton(row.checkbox, row.label, settings.celebrateLevelUps[mode], calculatedMethodSelected)
         SetButtonEnabled(row.preview, canPreview)

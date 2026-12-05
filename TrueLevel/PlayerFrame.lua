@@ -42,7 +42,7 @@ local function RefreshTooltip(force)
     tooltip:SetText("TrueLevel")
     tooltip:AddDoubleLine("Actual Level", tostring(displayed.level), 1, 0.82, 0, 1, 1, 1)
     tooltip:AddDoubleLine("Calculated Level", displayed.calculatedLevel, 1, 0.82, 0, 1, 1, 1)
-    tooltip:AddDoubleLine("Progression", displayed.progress, 1, 0.82, 0, 1, 1, 1)
+    tooltip:AddDoubleLine("Progression", displayed.percent, 1, 0.82, 0, 1, 1, 1)
     tooltip:AddDoubleLine("Method", displayed.method, 1, 0.82, 0, 1, 1, 1)
     tooltip:Show()
 end
@@ -82,7 +82,7 @@ local function SetFittedText(label, text, sizePercent)
     end
 end
 
-function addon.RefreshPlayerFrame(level, value, method, text, sizePercent)
+function addon.RefreshPlayerFrame(level, progress, method, text, sizePercent)
     local settings = addon.settings
     local wantsCalculatedLevel = settings.method ~= "actual"
     local frame, label = PlayerFrame, PlayerLevelText
@@ -100,7 +100,7 @@ function addon.RefreshPlayerFrame(level, value, method, text, sizePercent)
     -- Defer writes to the native region during lockdown.
     if InCombatLockdown() then
         if (text ~= nil) ~= isReplacementShown or (text and (not displayed
-            or displayed.value ~= value or displayed.method ~= method or displayed.text ~= text
+            or displayed.progress ~= progress or displayed.method ~= method or displayed.text ~= text
             or displayed.precision ~= settings.precision or displayed.level ~= level
             or displayed.sizePercent ~= sizePercent)) then
             return "The Player Frame Will Update After Combat."
@@ -146,13 +146,13 @@ function addon.RefreshPlayerFrame(level, value, method, text, sizePercent)
     local showPercent = settings.displayMode == "percent"
     displayed = {
         level = level,
-        value = value,
+        progress = progress,
         method = method,
         precision = settings.precision,
         sizePercent = sizePercent,
         text = text,
-        calculatedLevel = showPercent and addon.FormatLevel(value, settings.precision) or text,
-        progress = addon.FormatProgress(value, settings.precision),
+        calculatedLevel = showPercent and addon.FormatLevel(progress, settings.precision) or text,
+        percent = addon.FormatProgress(progress, settings.precision),
     }
     if not isReplacementShown then
         if not tooltip then

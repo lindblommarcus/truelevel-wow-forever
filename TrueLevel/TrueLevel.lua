@@ -10,6 +10,18 @@ for _, method in ipairs(addon.methods) do
     labels[method.key] = method.label
 end
 
+local progressMessages = {
+    ["invalid-level"] = "Waiting For Character Information.",
+    ["invalid-xp"] = "Waiting For Character XP.",
+    ["xp-mismatch"] = "This Character's XP Requirement Differs From The Bundled Forever Curve.",
+    ["invalid-xp-table"] = "TrueLevel's XP Requirement Table Is Invalid.",
+    ["invalid-reward-table"] = "Reward-Adjusted Level Is Unavailable Because Its Reward XP Data Is Invalid.",
+}
+
+function addon.IsNumber(value)
+    return (not issecretvalue or not issecretvalue(value)) and addon.IsFiniteNumber(value)
+end
+
 local function NormalizeSize(percent, range)
     if not addon.IsNumber(percent) or percent < range.min or percent > range.max then
         return range.default
@@ -87,7 +99,8 @@ local function ReadCharacterProgress()
     if level == addon.maxLevel then
         return level
     end
-    return level, UnitXP("player"), UnitXPMax("player")
+    local xp, requiredXP = UnitXP("player"), UnitXPMax("player")
+    return level, addon.IsNumber(xp) and xp or nil, addon.IsNumber(requiredXP) and requiredXP or nil
 end
 
 local function HandleSlash(message)
@@ -115,30 +128,29 @@ end
 
 function addon.Refresh()
     local level, xp, requiredXP = ReadCharacterProgress()
-    local values, unavailableReason, earnedXP = addon.Calculate(level, xp, requiredXP)
+    local progressByMethod, unavailableReason, earnedXP = addon.Calculate(level, xp, requiredXP)
     local settings = addon.settings
-    local value = values[settings.method]
-    addon.UpdateLevelUpCelebration(settings.method, value, earnedXP, level)
-    local isActual = settings.method == "actual"
+    local progress = progressByMethod[settings.method]
+    addon.UpdateLevelUpCelebration(settings.method, progress, earnedXP, level)
     local showPercent = settings.displayMode == "percent"
     local badgeText
-    if not isActual and value then
-        badgeText = showPercent and addon.FormatProgress(value, settings.precision):sub(1, -2)
-            or addon.FormatLevel(value, settings.precision)
+    if progress then
+        badgeText = showPercent and addon.FormatProgress(progress, settings.precision):sub(1, -2)
+            or addon.FormatLevel(progress, settings.precision)
     end
     local sizePercent = GetTextSizePercent(badgeText)
     local method = labels[settings.method]
-    local frameStatus = addon.RefreshPlayerFrame(level, value, method, badgeText, sizePercent)
+    local frameStatus = addon.RefreshPlayerFrame(level, progress, method, badgeText, sizePercent)
     local barXP, barRequired, barLevel
     if settings.showTrueLevelOnExperienceBar then
-        barXP, barRequired, barLevel = addon.GetExperienceProgress(settings.method, value, earnedXP)
+        barXP, barRequired, barLevel = addon.GetExperienceProgress(settings.method, progress, earnedXP)
     end
     local range = barLevel and string.format("%s %d–%d", method, barLevel, barLevel + 1)
     local barStatus = addon.RefreshExperienceBar(barXP, barRequired, range)
     if barStatus then
         frameStatus = frameStatus and (frameStatus .. " " .. barStatus) or barStatus
     end
-    addon.RefreshSettings(values, earnedXP, unavailableReason, frameStatus, sizePercent)
+    addon.RefreshSettings(level, progressByMethod, earnedXP, progressMessages[unavailableReason], frameStatus, sizePercent)
 end
 
 local refreshQueued = false

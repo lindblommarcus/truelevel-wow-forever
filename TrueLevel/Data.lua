@@ -5,6 +5,11 @@ local _, addon = ...
 
 addon.maxLevel = 60
 
+function addon.MonsterXPAtLevel(level)
+    -- Wowhead's same-level, solo, unmodified normal-mob reference.
+    return 45 + 5 * level
+end
+
 -- Forever LevelExperience, base-content rows. See README.md for provenance.
 addon.requiredXP = {
        400,    900,   1400,   2100,   2800,   3600,   4500,   5400,   6500,   7600, -- 1-10

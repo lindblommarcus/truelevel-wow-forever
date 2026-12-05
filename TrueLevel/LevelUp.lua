@@ -9,7 +9,7 @@ addon.defaultBannerColor = { r = 0.78, g = 0.69, b = 1 }
 local bannerWidth, bannerHeight = 416, 108
 local levelUpSound = 888
 local banner, outline
-local previewLevel
+local previewProgress
 local lastMethod, lastEarnedXP, lastMilestone, lastActualLevel
 
 local function GetBannerScale()
@@ -129,30 +129,29 @@ local function PlayCelebration(title, playDing)
 end
 
 function addon.PreviewLevelUp(mode)
-    if not previewLevel then
+    if not previewProgress then
         return
     end
     local title
     if mode == "percent" then
-        local percent = previewLevel * 100 / addon.maxLevel
-        title = ("%d%%"):format(math.min(math.floor(percent) + 1, 100))
+        title = ("%d%%"):format(math.min(addon.GetWholePercent(previewProgress) + 1, 100))
     else
-        title = FormatBannerLevel(math.min(math.floor(previewLevel) + 1, addon.maxLevel))
+        title = FormatBannerLevel(math.min(addon.GetWholeLevel(previewProgress) + 1, addon.maxLevel))
     end
     PlayCelebration(title, true)
 end
 
-function addon.UpdateLevelUpCelebration(method, value, earnedXP, actualLevel)
-    previewLevel = method ~= "actual" and value or nil
+function addon.UpdateLevelUpCelebration(method, progress, earnedXP, actualLevel)
+    previewProgress = progress
     if method ~= lastMethod then
         lastMethod = method
         lastEarnedXP, lastMilestone, lastActualLevel = nil, nil, nil
     end
-    if method == "actual" or not value or not earnedXP then
+    if not progress or not earnedXP then
         return
     end
 
-    local milestone = math.floor(value)
+    local milestone = addon.GetWholeLevel(progress)
     if lastEarnedXP and earnedXP < lastEarnedXP then
         return
     end
@@ -163,7 +162,7 @@ function addon.UpdateLevelUpCelebration(method, value, earnedXP, actualLevel)
     local settings = addon.settings
     local mode = settings.displayMode
     if crossed and settings.celebrateLevelUps[mode] then
-        local title = mode == "percent" and addon.FormatProgress(milestone, settings.precision)
+        local title = mode == "percent" and addon.FormatProgress(addon.ProgressAtLevel(milestone), settings.precision)
             or FormatBannerLevel(milestone)
         PlayCelebration(title, playDing)
     end
