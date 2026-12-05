@@ -1,4 +1,3 @@
--- SPDX-FileCopyrightText: 2026 Smörgås
 -- SPDX-License-Identifier: GPL-3.0-only
 
 local function LoadModel(changeData)

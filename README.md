@@ -90,4 +90,4 @@ The validator compares the production Lua with an exact rational reference, chec
 
 ## Licensing
 
-Original code and artwork are copyright 2026 Smörgås and licensed under GNU GPL version 3 only. Polestar licenses its quest table under GPLv3. The license and attribution files document the remaining data-rights questions. [GPLv3 license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+Original code and artwork are licensed under GNU GPL version 3 only. Polestar licenses its quest table under GPLv3. The license and attribution files document the remaining data-rights questions. [GPLv3 license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)

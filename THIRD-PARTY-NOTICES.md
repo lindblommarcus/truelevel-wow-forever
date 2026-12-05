@@ -1,6 +1,8 @@
 # Third-party notices
 
-TrueLevel's original source and help icon are copyright 2026 Smörgås and licensed under [GPL-3.0-only](LICENSE). The ZIP includes the Lua source and the help icon's [build script](TrueLevel/art/build-info-icon.js).
+Copyright © 2026 TrueLevel contributors.
+
+TrueLevel's original source and help icon are licensed under [GPL-3.0-only](LICENSE). The ZIP includes the Lua source and the help icon's [build script](TrueLevel/art/build-info-icon.js).
 
 ## Bundled reference data
 
