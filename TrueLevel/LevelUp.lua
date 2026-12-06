@@ -3,7 +3,8 @@
 local _, addon = ...
 
 addon.bannerSize = { min = 70, max = 140, step = 5, default = 100, baseScale = 1.3 }
-addon.defaultBannerColor = { r = 0.78, g = 0.69, b = 1 }
+-- Blizzard's level-up title uses GameFont_Gigantic in Forever.
+addon.defaultBannerColor = { r = 1, g = 0.82, b = 0 }
 
 local bannerWidth, bannerHeight = 416, 108
 local levelUpSound = 888
@@ -106,7 +107,11 @@ local function CreateBanner()
     return frame
 end
 
-local function FormatBannerLevel(level)
+local function FormatMilestone(level)
+    local settings = addon.settings
+    if settings.displayMode == "percent" then
+        return addon.FormatProgress(addon.ProgressAtLevel(level), settings.precision)
+    end
     return ("TrueLevel %d"):format(level)
 end
 
@@ -127,17 +132,17 @@ local function PlayCelebration(title, playDing)
     end
 end
 
-function addon.PreviewLevelUp(mode)
+function addon.PreviewLevelUp()
     if not previewProgress then
         return
     end
-    local title
-    if mode == "percent" then
-        title = ("%d%%"):format(math.min(addon.GetWholePercent(previewProgress) + 1, 100))
+    if addon.settings.displayMode == "percent" then
+        local nextPercent = math.min(addon.GetWholePercent(previewProgress) + 1, 100)
+        PlayCelebration(("%d%%"):format(nextPercent), true)
     else
-        title = FormatBannerLevel(math.min(addon.GetWholeLevel(previewProgress) + 1, addon.maxLevel))
+        local nextLevel = math.min(addon.GetWholeLevel(previewProgress) + 1, addon.maxLevel)
+        PlayCelebration(FormatMilestone(nextLevel), true)
     end
-    PlayCelebration(title, true)
 end
 
 function addon.UpdateLevelUpCelebration(method, progress, earnedXP, actualLevel)
@@ -158,11 +163,7 @@ function addon.UpdateLevelUpCelebration(method, progress, earnedXP, actualLevel)
     -- Let the game supply the ding when the character also gains an actual level.
     local playDing = actualLevel == lastActualLevel
     lastEarnedXP, lastMilestone, lastActualLevel = earnedXP, milestone, actualLevel
-    local settings = addon.settings
-    local mode = settings.displayMode
-    if crossed and settings.celebrateLevelUps[mode] then
-        local title = mode == "percent" and addon.FormatProgress(addon.ProgressAtLevel(milestone), settings.precision)
-            or FormatBannerLevel(milestone)
-        PlayCelebration(title, playDing)
+    if crossed and addon.settings.showLevelUpBanner then
+        PlayCelebration(FormatMilestone(milestone), playDing)
     end
 end

@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { chartPath, levelingComparison, updateComparison } = require("./leveling-comparison");
 
 const root = path.join(__dirname, "..");
 const check = process.argv[2] === "--check";
@@ -123,10 +124,10 @@ function checkDisplay(text, expected, precision, percent) {
     const [whole, decimals = ""] = text.replace(/%$/, "").split(".");
     assert(/^\d+$/.test(whole) && /^\d*$/.test(decimals) && decimals.length === precision, "Unexpected precision: " + text);
     const scale = 10 ** precision;
-    const rounded = new Fraction(whole + decimals, scale);
-    const halfStep = new Fraction(1, scale * 2);
-    assert(rounded.sub(expected).compare(halfStep) <= 0 && expected.sub(rounded).compare(halfStep) <= 0,
-        text + " is outside half of a displayed unit from " + expected.value());
+    const displayed = new Fraction(whole + decimals, scale);
+    const step = new Fraction(1, scale);
+    assert(displayed.compare(expected) <= 0 && expected.sub(displayed).compare(step) < 0,
+        text + " is not the display cutoff at or below " + expected.value());
 }
 
 function validate(probe, dataset, cumulativeXP, raw, reward) {
@@ -152,14 +153,16 @@ function validate(probe, dataset, cumulativeXP, raw, reward) {
     }
     assert.deepEqual(probe.sample[0].slice(-4), ["1.00", "0.00%", "1.00", "0.00%"]);
     assert.deepEqual(probe.sample.at(-1).slice(-4), ["60.00", "100.00%", "60.00", "100.00%"]);
-    assert.equal(probe.milestone.length, 2 * (span + 1));
-    for (const [method, levelText, xp, size] of probe.milestone) {
-        const level = Number(levelText);
+    assert.equal(probe.milestone.length, 2 * (span + 1 + 101));
+    for (const [format, method, milestone, xp, size] of probe.milestone) {
+        assert(format === "level" || format === "percent");
+        const intervals = format === "level" ? span : 100;
+        const step = Number(milestone) - (format === "level" ? 1 : 0);
         const reference = method === "raw" ? raw : reward;
-        const start = reach(reference, cumulativeXP, new Fraction(level - 1, span)).earned;
-        assert.equal(Number(xp), start, method + " milestone " + level);
-        const next = level === 60 ? start : reach(reference, cumulativeXP, new Fraction(level, span)).earned;
-        assert.equal(Number(size), next - start, method + " XP bar at milestone " + level);
+        const start = reach(reference, cumulativeXP, new Fraction(step, intervals)).earned;
+        assert.equal(Number(xp), start, method + " " + format + " milestone " + milestone);
+        const next = step === intervals ? start : reach(reference, cumulativeXP, new Fraction(step + 1, intervals)).earned;
+        assert.equal(Number(size), next - start, method + " XP bar at " + format + " milestone " + milestone);
     }
 
     const monster = rewardSlopes(dataset, "monster");
@@ -326,7 +329,7 @@ function report(dataset, cumulativeXP, curves, raw, probe) {
         "## Reproducible checks and correction",
         "",
         "- The independent reference uses exact rational per-XP slopes computed from the Lua-exported dataset. It checked the " + numeral(expectedTotal) +
-            " XP total, " + numeral(probe.sample.length) + " production samples, 60 cumulative milestones per method, every XP-bar interval and both display mappings at all three precisions. Display checks allow half of the last shown decimal unit and exact midpoint ties.",
+            " XP total, " + numeral(probe.sample.length) + " production samples, every XP-bar interval across 60 level milestones and 101 percent milestones per method, and both display mappings at all three precisions. Each display must be at or below the exact value and within one displayed unit. The Lua tests also check every decimal cutoff and just below it.",
         "- The actual Lua implementation was checked at **" + numeral(Number(probe.checked[0][0])) +
             " whole-XP states** for strict increase in both methods and correct earned XP. Both representations of every actual-level transition matched exactly. Fractional XP samples verify interpolation. Thresholds were checked at the first qualifying whole XP and one XP before it.",
         "- Scaling the entire monster and quest series by different constants preserved progression. Synthetic proportional reward curves produced identical normalized results at all five weights. The exact reference checked these properties independently of the Lua production cases.",
@@ -355,7 +358,17 @@ const curves = weights.map(weight => curve(dataset, blend(monster, quest, weight
 const raw = curve(dataset, dataset.map(() => new Fraction(1, cumulativeXP.at(-1))));
 validate(probe, dataset, cumulativeXP, raw, curves[2]);
 
-const outputs = { "docs/math-validation.md": report(dataset, cumulativeXP, curves, raw, probe), "docs/weighting-curves.svg": chart(curves) };
+const comparison = levelingComparison(probe.sample, percent => {
+    const { level, xp } = reach(curves[2], cumulativeXP, new Fraction(percent, 100));
+    return xp === 0 ? level : level + xp / dataset[level - 1].xp;
+});
+const readme = fs.readFileSync(path.join(root, "README.md"), "utf8").replace(/\r\n/g, "\n");
+const outputs = {
+    "README.md": updateComparison(readme, comparison.markdown),
+    "docs/math-validation.md": report(dataset, cumulativeXP, curves, raw, probe),
+    "docs/weighting-curves.svg": chart(curves),
+    [chartPath]: comparison.chart,
+};
 if (!check) fs.mkdirSync(path.join(root, "docs"), { recursive: true });
 for (const [file, contents] of Object.entries(outputs)) {
     const destination = path.join(root, file);

@@ -37,6 +37,16 @@ local function NormalizeBannerColor(saved)
     return color
 end
 
+local function LoadBannerColor(saved)
+    local color = saved.bannerColor
+    -- Older installs saved the lavender default even if the player never chose a color.
+    if saved.bannerColorVersion == nil and type(color) == "table"
+        and color.r == 0.78 and color.g == 0.69 and color.b == 1 then
+        color = nil
+    end
+    return NormalizeBannerColor(color)
+end
+
 local function LoadBannerSize(saved)
     local range = addon.bannerSize
     local percent = NormalizeSize(saved.bannerSizePercent, range)
@@ -52,37 +62,39 @@ local function LoadBannerSize(saved)
     return percent
 end
 
-local function LoadModeToggles(saved)
-    if type(saved) == "table" then
-        return { level = saved.level == true, percent = saved.percent == true }
-    end
-    local enabled = saved == true
-    return { level = enabled, percent = enabled }
-end
-
 local function LoadSettings(saved)
     saved = type(saved) == "table" and saved or {}
     local precision = saved.precision
     if precision ~= 0 and precision ~= 1 and precision ~= 2 then
         precision = 0
     end
-    local method = labels[saved.method] and saved.method or (saved.replace == true and "reward" or "actual")
+    local method = labels[saved.method] and saved.method or (saved.replace == false and "actual" or "reward")
     local lastCalculatedMethod = method ~= "actual" and method or saved.lastCalculatedMethod
     if lastCalculatedMethod ~= "raw" and lastCalculatedMethod ~= "reward" then
         lastCalculatedMethod = "reward"
+    end
+    local displayMode = saved.displayMode == "percent" and "percent" or "level"
+    local showLevelUpBanner = saved.showLevelUpBanner
+    if showLevelUpBanner == nil then
+        local oldPreference = saved.celebrateLevelUps
+        if type(oldPreference) == "table" then
+            showLevelUpBanner = oldPreference[displayMode]
+        elseif type(oldPreference) == "boolean" then
+            showLevelUpBanner = oldPreference
+        end
     end
     return {
         method = saved.replace == false and "actual" or method,
         lastCalculatedMethod = lastCalculatedMethod,
         precision = precision,
-        displayMode = saved.displayMode == "percent" and "percent" or "level",
+        displayMode = displayMode,
         autoTextSize = saved.autoTextSize ~= false,
         textSizePercent = NormalizeSize(saved.textSizePercent, addon.levelTextSize),
-        showMinimapButton = saved.showMinimapButton == true,
-        showTrueLevelOnExperienceBar = saved.showTrueLevelOnExperienceBar == true,
-        showExperienceBarSegments = saved.showExperienceBarSegments ~= false,
-        celebrateLevelUps = LoadModeToggles(saved.celebrateLevelUps),
-        bannerColor = NormalizeBannerColor(saved.bannerColor),
+        showPlayerMenuToggle = saved.showPlayerMenuToggle ~= false,
+        showMinimapButton = saved.showMinimapButton ~= false,
+        showLevelUpBanner = showLevelUpBanner ~= false,
+        bannerColor = LoadBannerColor(saved),
+        bannerColorVersion = 1,
         bannerSizePercent = LoadBannerSize(saved),
         bannerSizeBaseScale = addon.bannerSize.baseScale,
         showSettingsHint = saved.showSettingsHint ~= false,
@@ -140,12 +152,7 @@ function addon.Refresh()
     local sizePercent = GetTextSizePercent(badgeText)
     local method = labels[settings.method]
     local frameStatus = addon.RefreshPlayerFrame(level, progress, method, badgeText, sizePercent)
-    local barXP, barRequired, barLevel
-    if settings.showTrueLevelOnExperienceBar then
-        barXP, barRequired, barLevel = addon.GetExperienceProgress(settings.method, progress, earnedXP)
-    end
-    local range = barLevel and string.format("%s %d–%d", method, barLevel, barLevel + 1)
-    local barStatus = addon.RefreshExperienceBar(barXP, barRequired, range)
+    local barStatus = addon.RefreshExperienceBar(method)
     if barStatus then
         frameStatus = frameStatus and (frameStatus .. " " .. barStatus) or barStatus
     end
@@ -179,10 +186,15 @@ function addon.SetPrecision(precision)
 end
 
 function addon.SetDisplayMode(mode)
-    if addon.settings.method ~= "actual" then
+    if mode == "level" or mode == "percent" then
         addon.settings.displayMode = mode
         addon.Refresh()
     end
+end
+
+function addon.SetPlayerMenuToggleShown(enabled)
+    addon.settings.showPlayerMenuToggle = enabled == true
+    addon.Refresh()
 end
 
 function addon.SetMinimapButtonShown(enabled)
@@ -191,31 +203,22 @@ function addon.SetMinimapButtonShown(enabled)
     addon.Refresh()
 end
 
-function addon.SetTrueLevelOnExperienceBar(enabled)
-    if addon.settings.method == "actual" then
-        return
-    end
-    addon.settings.showTrueLevelOnExperienceBar = enabled == true
-    addon.Refresh()
-end
-
-function addon.SetExperienceBarSegmentsShown(enabled)
-    local settings = addon.settings
-    if settings.method ~= "actual" and settings.showTrueLevelOnExperienceBar then
-        settings.showExperienceBarSegments = enabled == true
-        addon.Refresh()
-    end
-end
-
 function addon.SetSettingsHintShown(enabled)
     addon.settings.showSettingsHint = enabled == true
     addon.Refresh()
 end
 
-function addon.SetLevelUpCelebration(mode, enabled)
+function addon.ResetAllSettings()
+    TrueLevelDB = LoadSettings({ lastAnnouncedVersion = addon.settings.lastAnnouncedVersion })
+    addon.settings = TrueLevelDB
+    addon.UpdateMinimapButton()
+    addon.Refresh()
+end
+
+function addon.SetLevelUpBannerShown(enabled)
     local settings = addon.settings
-    if settings.method ~= "actual" and settings.celebrateLevelUps[mode] ~= nil then
-        settings.celebrateLevelUps[mode] = enabled == true
+    if settings.method ~= "actual" then
+        settings.showLevelUpBanner = enabled == true
         addon.Refresh()
     end
 end

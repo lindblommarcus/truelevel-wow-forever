@@ -179,10 +179,12 @@ function addon.InitializePlayerFrame()
         end)
     end
 
-    if Menu and type(Menu.ModifyMenu) == "function" then
+    addon.playerMenuAvailable = type(Menu) == "table" and type(Menu.ModifyMenu) == "function"
+    if addon.playerMenuAvailable then
         Menu.ModifyMenu("MENU_UNIT_SELF", function(_, rootDescription, contextData)
-            if contextData and contextData.fromPlayerFrame and contextData.unit == "player" then
-                local settings = addon.settings
+            local settings = addon.settings
+            if settings.showPlayerMenuToggle and contextData and contextData.fromPlayerFrame
+                and contextData.unit == "player" then
                 local showActual = settings.method ~= "actual"
                 local label = showActual and "Show Regular Level" or "Show TrueLevel"
                 local method = showActual and "actual" or settings.lastCalculatedMethod

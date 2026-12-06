@@ -6,14 +6,13 @@ local rows = {}
 local precisionButtons = {}
 local displayButtons = {}
 local displayModes = { "Level", "Percent" }
-local levelUpRows = {}
-local badgeHeading, experienceHeading, levelUpHeading
-local displayLabel, precisionLabel, sizeLabel
+local badgeHeading, levelUpHeading
+local precisionLabel, sizeLabel
 local totalXPText
-local experienceBar, experienceLabel, minimapButton, settingsHint, status
+local minimapButton, settingsHint, status
 local automaticSize, automaticLabel, sizeSlider, sizeValue
-local segmentMarks, segmentLabel
-local levelUpReset
+local playerMenuToggle, playerMenuLabel
+local levelUpLabel, levelUpCheckbox, levelUpPreview, levelUpReset
 local bannerColorLabel, bannerColorButton, bannerSwatch
 local bannerSizeLabel, bannerSizeSlider, bannerSizeValue
 
@@ -100,11 +99,17 @@ local function OpenBannerColorPicker()
     if addon.settings.method == "actual" or not picker then
         return
     end
-    local color = addon.settings.bannerColor
+    local settings = addon.settings
+    local color = settings.bannerColor
+    local function ApplyColor(r, g, b)
+        if addon.settings == settings then
+            addon.SetBannerColor(r, g, b)
+        end
+    end
     picker:SetupColorPickerAndShow({
         r = color.r, g = color.g, b = color.b,
-        swatchFunc = function() addon.SetBannerColor(picker:GetColorRGB()) end,
-        cancelFunc = function(previous) addon.SetBannerColor(previous.r, previous.g, previous.b) end,
+        swatchFunc = function() ApplyColor(picker:GetColorRGB()) end,
+        cancelFunc = function(previous) ApplyColor(previous.r, previous.g, previous.b) end,
     })
 end
 
@@ -170,7 +175,7 @@ local function CreateWindow()
         local radio = CreateRadio(window, method.label, function()
             addon.SetMethod(method.key)
         end)
-        radio:SetPoint("LEFT", window, "TOPLEFT", 22, offset)
+        radio:SetPoint("LEFT", window, "TOPLEFT", left, offset)
         lastMethodRadio = radio
         if explanations[method.key] then
             CreateInfoIcon(radio.text, method.label, explanations[method.key])
@@ -189,6 +194,16 @@ local function CreateWindow()
     local progressHeader = CreateLabel(window, "Progress")
     progressHeader:SetPoint("TOPRIGHT", -25, -46)
 
+    local displayHeading = CreateLabel(window, "Active progress type")
+    for index, name in ipairs(displayModes) do
+        local mode = name:lower()
+        local button = CreateRadio(window, name, function()
+            addon.SetDisplayMode(mode)
+        end)
+        button:SetPoint("LEFT", displayHeading, "TOPLEFT", (index - 1) * 76, -26)
+        displayButtons[mode] = button
+    end
+
     local statisticsHeading = CreateLabel(window, "Statistics")
     totalXPText = CreateLabel(window, "", settingFont)
     totalXPText:SetPoint("TOPLEFT", statisticsHeading, "BOTTOMLEFT", 0, -8)
@@ -197,21 +212,8 @@ local function CreateWindow()
 
     local optionsOffset = 105
     local optionsLabelWidth = optionsOffset - 8
-    displayLabel = CreateLabel(window, "Display as", settingFont)
-    displayLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -26)
-    displayLabel:SetWidth(optionsLabelWidth)
-    displayLabel:SetJustifyH("LEFT")
-    for index, name in ipairs(displayModes) do
-        local mode = name:lower()
-        local button = CreateRadio(window, name, function()
-            addon.SetDisplayMode(mode)
-        end)
-        button:SetPoint("LEFT", displayLabel, "LEFT", optionsOffset + (index - 1) * 76, 0)
-        displayButtons[mode] = button
-    end
-
     precisionLabel = CreateLabel(window, "Decimal places", settingFont)
-    precisionLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -51)
+    precisionLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -26)
     precisionLabel:SetWidth(optionsLabelWidth)
     precisionLabel:SetJustifyH("LEFT")
     for precision = 0, 2 do
@@ -223,44 +225,35 @@ local function CreateWindow()
     end
 
     automaticLabel = CreateLabel(window, "Automatic font size", settingFont)
-    automaticLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -76)
+    automaticLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -51)
     automaticSize = CreateCheckbox(window, automaticLabel, addon.SetAutomaticTextSize)
 
     sizeLabel = CreateLabel(window, "Font size", settingFont)
-    sizeLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -102)
+    sizeLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -77)
     sizeSlider = CreateSizeSlider(addon.levelTextSize, 110, addon.SetTextSizePercent)
     sizeSlider:SetPoint("LEFT", sizeLabel, "LEFT", optionsOffset, 0)
 
     sizeValue = CreateLabel(window, "", settingFont)
     sizeValue:SetPoint("LEFT", sizeSlider, "RIGHT", 20, 0)
 
-    experienceHeading = CreateLabel(window, "Experience bar")
-    experienceLabel = CreateLabel(window, "Show TrueLevel progress", settingFont)
-    experienceLabel:SetPoint("TOPLEFT", experienceHeading, "BOTTOMLEFT", 0, -9)
-    experienceBar = CreateCheckbox(window, experienceLabel, addon.SetTrueLevelOnExperienceBar)
-    segmentLabel = CreateLabel(window, "Show segment marks", settingFont)
-    segmentLabel:SetPoint("TOPLEFT", experienceLabel, "BOTTOMLEFT", 0, -12)
-    segmentMarks = CreateCheckbox(window, segmentLabel, addon.SetExperienceBarSegmentsShown)
+    playerMenuLabel = CreateLabel(window, "Show level toggle in right-click menu", settingFont)
+    playerMenuLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -103)
+    playerMenuToggle = CreateCheckbox(window, playerMenuLabel, addon.SetPlayerMenuToggleShown)
 
     levelUpHeading = CreateLabel(window, "TrueLevel-up")
     CreateInfoIcon(levelUpHeading, "TrueLevel-up", {
-        "Show the banner and play the level-up sound when you reach the next whole TrueLevel in the selected display mode.",
+        "Show a banner and play the level-up sound when you reach a whole TrueLevel. The banner follows your progress display setting.",
     })
-    for index, name in ipairs(displayModes) do
-        local mode = name:lower()
-        local label = CreateLabel(window, "Show TrueLevel-up banner for " .. name, settingFont)
-        label:SetPoint("LEFT", levelUpHeading, "TOPLEFT", 0, -24 - (index - 1) * 26)
-        local checkbox = CreateCheckbox(window, label, function(enabled)
-            addon.SetLevelUpCelebration(mode, enabled)
-        end)
-        local preview = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
-        preview:SetSize(64, 22)
-        preview:SetPoint("LEFT", checkbox, "RIGHT", 8, 0)
-        preview:SetText("Preview")
-        preview:SetScript("OnClick", function() addon.PreviewLevelUp(mode) end)
-        levelUpRows[mode] = { checkbox = checkbox, label = label, preview = preview }
-    end
-    local appearanceOffset = -78
+    levelUpLabel = CreateLabel(window, "Show TrueLevel-up banner", settingFont)
+    levelUpLabel:SetPoint("LEFT", levelUpHeading, "TOPLEFT", 0, -24)
+    levelUpCheckbox = CreateCheckbox(window, levelUpLabel, addon.SetLevelUpBannerShown)
+    levelUpPreview = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+    levelUpPreview:SetSize(64, 22)
+    levelUpPreview:SetPoint("LEFT", levelUpCheckbox, "RIGHT", 8, 0)
+    levelUpPreview:SetText("Preview")
+    levelUpPreview:SetScript("OnClick", addon.PreviewLevelUp)
+
+    local appearanceOffset = -52
     bannerColorLabel = CreateLabel(window, "Banner color", settingFont)
     bannerColorLabel:SetPoint("LEFT", levelUpHeading, "TOPLEFT", 0, appearanceOffset)
     bannerColorButton = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
@@ -305,24 +298,30 @@ local function CreateWindow()
     status:SetJustifyH("LEFT")
     status:SetJustifyV("TOP")
 
+    local resetAll = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+    resetAll:SetText("Reset all settings")
+    local resetAllTextWidth = resetAll:GetFontString():GetUnboundedStringWidth()
+    resetAll:SetSize(math.max(140, math.ceil(resetAllTextWidth) + 28), 24)
+    resetAll:SetPoint("BOTTOMLEFT", left, 12)
+    resetAll:SetScript("OnClick", function()
+        StaticPopup_ShowGenericConfirmation("Restore all TrueLevel settings to their defaults?", addon.ResetAllSettings)
+    end)
+
     local credit = CreateLabel(window, "Made by Smörgås", GameFontHighlightSmall)
     credit:SetPoint("BOTTOMRIGHT", -23, 16)
     credit:SetTextColor(0.65, 0.65, 0.65)
 
-    -- Match the spacing below the Experience bar controls throughout the window.
-    local segmentHeight = segmentLabel:GetStringHeight()
-    local segmentOverhang = math.max(0, (segmentMarks:GetHeight() - segmentHeight) / 2)
-    local experienceHeight = experienceHeading:GetStringHeight() + 9 + experienceLabel:GetStringHeight()
-        + 12 + segmentHeight + segmentOverhang
-    local sectionGap = math.max(0, 80 - experienceHeight)
-    statisticsHeading:SetPoint("TOPLEFT", lastMethodRadio, "BOTTOMLEFT", 1, -sectionGap)
+    local sectionGap = 21
+    local menuOverhang = math.max(0, (playerMenuToggle:GetHeight() - playerMenuLabel:GetStringHeight()) / 2)
+    displayHeading:SetPoint("TOPLEFT", lastMethodRadio, "BOTTOMLEFT", 0, -sectionGap)
+    statisticsHeading:SetPoint("TOPLEFT", displayButtons.level, "BOTTOMLEFT", 0, -sectionGap)
     badgeHeading:SetPoint("TOPLEFT", totalXPText, "BOTTOMLEFT", 0, -sectionGap)
-    experienceHeading:SetPoint("TOPLEFT", sizeSlider, "BOTTOMLEFT", -optionsOffset, -sectionGap)
-    levelUpHeading:SetPoint("TOPLEFT", segmentLabel, "BOTTOMLEFT", 0, -sectionGap - segmentOverhang)
+    levelUpHeading:SetPoint("TOPLEFT", playerMenuLabel, "BOTTOMLEFT", 0, -sectionGap - menuOverhang)
     generalHeading:SetPoint("TOPLEFT", levelUpReset, "BOTTOMLEFT", 0, -sectionGap)
 
-    for _, heading in ipairs({ methodHeader, levelHeader, progressHeader, statisticsHeading, badgeHeading,
-        experienceHeading, levelUpHeading, generalHeading }) do
+    for _, heading in ipairs({ methodHeader, levelHeader, progressHeader, displayHeading, statisticsHeading, badgeHeading,
+        levelUpHeading, generalHeading }) do
+        heading:SetJustifyH((heading == levelHeader or heading == progressHeader) and "RIGHT" or "LEFT")
         local _, fontSize = heading:GetFont()
         heading:SetTextScale((fontSize + 1) / fontSize)
     end
@@ -330,7 +329,7 @@ local function CreateWindow()
     window:SetScript("OnShow", function(self)
         local top, lastLabelBottom = self:GetTop(), hintLabel:GetBottom()
         if top and lastLabelBottom then
-            self:SetHeight(top - lastLabelBottom + statusGap + 61)
+            self:SetHeight(top - lastLabelBottom + statusGap + 77)
         end
     end)
 end
@@ -357,12 +356,11 @@ function addon.RefreshSettings(actualLevel, progressByMethod, earnedXP, unavaila
     local totalText = addon.totalXP and string.format("%d", addon.totalXP) or "—"
     totalXPText:SetText(string.format("Total XP earned: %s/%s", earnedText, totalText))
 
-    SetControlTextEnabled(badgeHeading, calculatedMethodSelected)
-    SetControlTextEnabled(displayLabel, calculatedMethodSelected)
-    SetControlTextEnabled(precisionLabel, calculatedMethodSelected)
     for mode, button in pairs(displayButtons) do
-        RefreshCheckButton(button, button.text, settings.displayMode == mode, calculatedMethodSelected)
+        button:SetChecked(settings.displayMode == mode)
     end
+    SetControlTextEnabled(badgeHeading, calculatedMethodSelected or addon.playerMenuAvailable)
+    SetControlTextEnabled(precisionLabel, calculatedMethodSelected)
     for precision, button in pairs(precisionButtons) do
         RefreshCheckButton(button, button.text, settings.precision == precision, calculatedMethodSelected)
     end
@@ -370,18 +368,11 @@ function addon.RefreshSettings(actualLevel, progressByMethod, earnedXP, unavaila
     local canResizeBadge = calculatedMethodSelected and not settings.autoTextSize
     SetControlTextEnabled(sizeLabel, canResizeBadge)
     RefreshSizeSlider(sizeSlider, sizeValue, sizePercent, canResizeBadge)
-
-    SetControlTextEnabled(experienceHeading, calculatedMethodSelected)
-    RefreshCheckButton(experienceBar, experienceLabel, settings.showTrueLevelOnExperienceBar, calculatedMethodSelected)
-    RefreshCheckButton(segmentMarks, segmentLabel, settings.showExperienceBarSegments,
-        calculatedMethodSelected and settings.showTrueLevelOnExperienceBar)
+    RefreshCheckButton(playerMenuToggle, playerMenuLabel, settings.showPlayerMenuToggle, addon.playerMenuAvailable)
 
     SetControlTextEnabled(levelUpHeading, calculatedMethodSelected)
-    local canPreview = progressByMethod[settings.method] ~= nil
-    for mode, row in pairs(levelUpRows) do
-        RefreshCheckButton(row.checkbox, row.label, settings.celebrateLevelUps[mode], calculatedMethodSelected)
-        SetButtonEnabled(row.preview, canPreview)
-    end
+    RefreshCheckButton(levelUpCheckbox, levelUpLabel, settings.showLevelUpBanner, calculatedMethodSelected)
+    SetButtonEnabled(levelUpPreview, progressByMethod[settings.method] ~= nil)
     SetButtonEnabled(levelUpReset, calculatedMethodSelected)
     local canChooseColor = calculatedMethodSelected and ColorPickerFrame ~= nil
     SetControlTextEnabled(bannerColorLabel, canChooseColor)

@@ -3,6 +3,7 @@
 local _, addon = ...
 local maxLevel = addon.maxLevel
 local levelSpan = maxLevel - 1
+local percentSpan = 100
 local requiredXP = addon.requiredXP
 
 function addon.IsFiniteNumber(value)
@@ -24,7 +25,7 @@ local function BuildCumulativeXP()
         cumulativeXP[level] = cumulativeXP[level - 1] + xp
     end
     -- The raw milestone numerator must also fit in an exactly representable integer.
-    if cumulativeXP[levelSpan] <= 2^53 / levelSpan then
+    if cumulativeXP[levelSpan] <= 2^53 / math.max(levelSpan, percentSpan) then
         return cumulativeXP
     end
 end
@@ -75,27 +76,23 @@ function addon.ProgressAtLevel(level)
     return (level - 1) / levelSpan
 end
 
-function addon.LevelFromProgress(progress)
-    return 1 + levelSpan * progress
-end
-
-function addon.PercentFromProgress(progress)
-    return 100 * progress
-end
-
-local thresholds = {}
-if totalXP then
-    thresholds.raw = { [1] = 0, [maxLevel] = totalXP }
-    for level = 2, maxLevel - 1 do
-        thresholds.raw[level] = math.ceil((level - 1) * totalXP / levelSpan)
+local function BuildThresholds(intervals)
+    if not totalXP then
+        return {}
     end
-end
 
-if RewardProgressAt then
-    thresholds.reward = { [1] = 0, [maxLevel] = totalXP }
+    local raw = { [0] = 0, [intervals] = totalXP }
+    for step = 1, intervals - 1 do
+        raw[step] = math.ceil(step * totalXP / intervals)
+    end
+    if not RewardProgressAt then
+        return { raw = raw }
+    end
+
+    local reward = { [0] = 0, [intervals] = totalXP }
     local actualLevel = 1
-    for level = 2, maxLevel - 1 do
-        local targetProgress = addon.ProgressAtLevel(level)
+    for step = 1, intervals - 1 do
+        local targetProgress = step / intervals
         while RewardProgressAt(actualLevel, requiredXP[actualLevel]) < targetProgress do
             actualLevel = actualLevel + 1
         end
@@ -110,9 +107,13 @@ if RewardProgressAt then
                 high = middle
             end
         end
-        thresholds.reward[level] = cumulativeXP[actualLevel - 1] + low
+        reward[step] = cumulativeXP[actualLevel - 1] + low
     end
+    return { raw = raw, reward = reward }
 end
+
+local levelThresholds = BuildThresholds(levelSpan)
+local percentThresholds = BuildThresholds(percentSpan)
 
 function addon.Calculate(level, xp, liveRequiredXP)
     if not IsFiniteNumber(level) or level % 1 ~= 0 or level < 1 or level > maxLevel then
@@ -148,7 +149,7 @@ end
 
 local function WholeProgressUnits(progress, units)
     local whole = math.floor(progress * units)
-    -- Compare in normalized space so multiplication rounding cannot move a milestone by one XP.
+    -- Check the cutoff in normalized space so multiplication cannot round across it.
     if progress < whole / units then
         return whole - 1
     elseif progress >= (whole + 1) / units then
@@ -157,20 +158,33 @@ local function WholeProgressUnits(progress, units)
     return whole
 end
 
+function addon.GetLevelUnits(progress, scale)
+    return scale + WholeProgressUnits(progress, levelSpan * scale)
+end
+
+function addon.GetPercentUnits(progress, scale)
+    return WholeProgressUnits(progress, percentSpan * scale)
+end
+
 function addon.GetWholeLevel(progress)
-    return 1 + WholeProgressUnits(progress, levelSpan)
+    return addon.GetLevelUnits(progress, 1)
 end
 
 function addon.GetWholePercent(progress)
-    return WholeProgressUnits(progress, 100)
+    return addon.GetPercentUnits(progress, 1)
 end
 
-function addon.GetExperienceProgress(method, progress, earnedXP)
+function addon.GetExperienceProgress(method, progress, earnedXP, formatMode)
+    local showPercent = formatMode == "percent"
+    local thresholds = showPercent and percentThresholds or levelThresholds
     local boundaries = thresholds[method]
     if not boundaries or not progress or not earnedXP then
         return
     end
-    local current = math.min(addon.GetWholeLevel(progress), maxLevel - 1)
-    local firstXP = boundaries[current]
-    return earnedXP - firstXP, boundaries[current + 1] - firstXP, current
+    local intervals = showPercent and percentSpan or levelSpan
+    local step = math.min(WholeProgressUnits(progress, intervals), intervals - 1)
+    local firstXP, nextXP = boundaries[step], boundaries[step + 1]
+    if nextXP > firstXP then
+        return earnedXP - firstXP, nextXP - firstXP, showPercent and step or step + 1
+    end
 end

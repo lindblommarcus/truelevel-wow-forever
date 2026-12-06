@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="930" height="455" viewBox="0 0 930 455" role="img" aria-labelledby="title description">
+<title id="title">Progress to level 60</title>
+<desc id="description">Conventional linear progress, Reward-adjusted TrueLevel, and observed playtime at each actual level. Solid teal dots show published rounded percentages and open dots show estimates from rounded hours remaining. The two curved series are near 50 percent around level 42.</desc>
+<style>
+text { font-family: system-ui, sans-serif; fill: #182b44; font-size: 15px; }
+.card { fill: #f7f9fd; stroke: #c9d4e3; } .plot { fill: #fff; }
+.heading { font-size: 26px; font-weight: 650; } .tick { fill: #405570; font-size: 14px; }
+.grid { stroke: #d9e3ed; } .midpoint { stroke: #b7c8da; stroke-dasharray: 3 4; }
+.axis { stroke: #8a9eb4; } .curve { fill: none; stroke-linejoin: round; }
+.linear { stroke: #60738b; stroke-width: 2; stroke-dasharray: 9 5; }
+.reward { stroke: #6344b2; stroke-width: 3.8; }
+.observed { stroke: #007369; stroke-width: 1.9; stroke-dasharray: 4 3; }
+.published { fill: #007369; } .estimated { fill: #fff; stroke: #007369; stroke-width: 1.5; }
+@media (prefers-color-scheme: dark) {
+  text { fill: #ecf1f8; } .tick { fill: #b4c3d6; }
+  .card { fill: #172235; stroke: #495b73; } .plot { fill: #111b2d; }
+  .grid { stroke: #2f4158; } .midpoint { stroke: #586d85; } .axis { stroke: #71859d; }
+  .linear { stroke: #b0bfce; } .reward { stroke: #c4aaff; }
+  .observed, .estimated { stroke: #68e0ce; } .published { fill: #68e0ce; } .estimated { fill: #111b2d; }
+}
+</style>
+<rect x="0.5" y="0.5" width="929" height="454" rx="14" class="card"/>
+<text x="88" y="42" class="heading" text-anchor="start">Progress to level 60</text>
+<line x1="88" y1="75" x2="120" y2="75" class="linear"/>
+<text x="129" y="80" class="legend" text-anchor="start">Linear levels</text>
+<line x1="292" y1="75" x2="324" y2="75" class="reward"/>
+<text x="333" y="80" class="legend" text-anchor="start">Reward-adjusted TrueLevel</text>
+<line x1="603" y1="75" x2="635" y2="75" class="observed"/>
+<circle cx="619" cy="75" r="2.6" class="published"/>
+<text x="644" y="80" class="legend" text-anchor="start">Observed playtime</text>
+<rect x="88" y="105" width="794" height="280" class="plot"/>
+<line x1="88" y1="385.00" x2="882" y2="385.00" class="grid"/>
+<text x="77" y="390" class="tick" text-anchor="end">0%</text>
+<line x1="88" y1="315.00" x2="882" y2="315.00" class="grid"/>
+<text x="77" y="320" class="tick" text-anchor="end">25%</text>
+<line x1="88" y1="245.00" x2="882" y2="245.00" class="midpoint"/>
+<text x="77" y="250" class="tick" text-anchor="end">50%</text>
+<line x1="88" y1="175.00" x2="882" y2="175.00" class="grid"/>
+<text x="77" y="180" class="tick" text-anchor="end">75%</text>
+<line x1="88" y1="105.00" x2="882" y2="105.00" class="grid"/>
+<text x="77" y="110" class="tick" text-anchor="end">100%</text>
+<line x1="88.00" y1="105" x2="88.00" y2="385" class="grid"/>
+<text x="88.00" y="408" class="tick" text-anchor="middle">1</text>
+<line x1="209.12" y1="105" x2="209.12" y2="385" class="grid"/>
+<text x="209.12" y="408" class="tick" text-anchor="middle">10</text>
+<line x1="343.69" y1="105" x2="343.69" y2="385" class="grid"/>
+<text x="343.69" y="408" class="tick" text-anchor="middle">20</text>
+<line x1="478.27" y1="105" x2="478.27" y2="385" class="grid"/>
+<text x="478.27" y="408" class="tick" text-anchor="middle">30</text>
+<line x1="612.85" y1="105" x2="612.85" y2="385" class="grid"/>
+<text x="612.85" y="408" class="tick" text-anchor="middle">40</text>
+<line x1="747.42" y1="105" x2="747.42" y2="385" class="grid"/>
+<text x="747.42" y="408" class="tick" text-anchor="middle">50</text>
+<line x1="882.00" y1="105" x2="882.00" y2="385" class="grid"/>
+<text x="882.00" y="408" class="tick" text-anchor="middle">60</text>
+<line x1="88" y1="105" x2="88" y2="385" class="axis"/>
+<line x1="88" y1="385" x2="882" y2="385" class="axis"/>
+<polyline points="88.00,385.00 101.46,380.25 114.92,375.51 128.37,370.76 141.83,366.02 155.29,361.27 168.75,356.53 182.20,351.78 195.66,347.03 209.12,342.29 222.58,337.54 236.03,332.80 249.49,328.05 262.95,323.31 276.41,318.56 289.86,313.81 303.32,309.07 316.78,304.32 330.24,299.58 343.69,294.83 357.15,290.08 370.61,285.34 384.07,280.59 397.53,275.85 410.98,271.10 424.44,266.36 437.90,261.61 451.36,256.86 464.81,252.12 478.27,247.37 491.73,242.63 505.19,237.88 518.64,233.14 532.10,228.39 545.56,223.64 559.02,218.90 572.47,214.15 585.93,209.41 599.39,204.66 612.85,199.92 626.31,195.17 639.76,190.42 653.22,185.68 666.68,180.93 680.14,176.19 693.59,171.44 707.05,166.69 720.51,161.95 733.97,157.20 747.42,152.46 760.88,147.71 774.34,142.97 787.80,138.22 801.25,133.47 814.71,128.73 828.17,123.98 841.63,119.24 855.08,114.49 868.54,109.75 882.00,105.00" class="curve linear"/>
+<polyline points="88.00,385.00 101.46,383.91 114.92,382.69 128.37,381.92 141.83,380.86 155.29,379.67 168.75,377.91 182.20,376.69 195.66,375.36 209.12,373.64 222.58,371.11 236.03,368.98 249.49,367.01 262.95,364.40 276.41,361.69 289.86,359.08 303.32,356.12 316.78,353.51 330.24,350.82 343.69,348.02 357.15,343.60 370.61,340.11 384.07,337.01 397.53,333.82 410.98,330.51 424.44,327.07 437.90,323.52 451.36,319.87 464.81,314.29 478.27,309.71 491.73,305.66 505.19,301.41 518.64,296.96 532.10,292.32 545.56,286.62 559.02,280.67 572.47,275.34 585.93,269.79 599.39,263.01 612.85,257.05 626.31,250.94 639.76,244.70 653.22,238.33 666.68,231.82 680.14,225.17 693.59,218.37 707.05,211.44 720.51,203.31 733.97,196.12 747.42,188.79 760.88,181.31 774.34,173.72 787.80,166.01 801.25,158.15 814.71,150.17 828.17,140.95 841.63,131.60 855.08,122.12 868.54,113.62 882.00,105.00" class="curve reward"/>
+<polyline points="88.00,385.00 101.46,385.00 114.92,385.00 128.37,383.42 141.83,383.42 155.29,382.20 168.75,382.20 182.20,382.20 195.66,379.40 209.12,379.40 222.58,379.40 236.03,376.60 249.49,373.80 262.95,373.80 276.41,371.00 289.86,368.20 303.32,365.40 316.78,362.60 330.24,359.80 343.69,357.00 357.15,354.20 370.61,351.40 384.07,345.80 397.53,343.00 410.98,340.20 424.44,334.60 437.90,331.80 451.36,326.20 464.81,323.40 478.27,317.80 491.73,315.00 505.19,309.40 518.64,303.80 532.10,298.20 545.56,292.60 559.02,287.00 572.47,278.60 585.93,273.00 599.39,267.40 612.85,261.80 626.31,253.40 639.76,247.37 653.22,239.40 666.68,233.80 680.14,225.40 693.59,219.80 707.05,211.40 720.51,205.80 733.97,197.40 747.42,189.00 760.88,180.60 774.34,172.20 787.80,163.80 801.25,155.40 814.71,147.00 828.17,135.80 841.63,127.40 855.08,119.00 868.54,113.40 882.00,105.00" class="curve observed"/>
+<circle cx="101.46" cy="385.00" r="3.4" class="estimated"/>
+<circle cx="114.92" cy="385.00" r="3.4" class="estimated"/>
+<circle cx="128.37" cy="383.42" r="3.4" class="estimated"/>
+<circle cx="141.83" cy="383.42" r="3.4" class="estimated"/>
+<circle cx="155.29" cy="382.20" r="2.4" class="published"/>
+<circle cx="168.75" cy="382.20" r="2.4" class="published"/>
+<circle cx="182.20" cy="382.20" r="2.4" class="published"/>
+<circle cx="195.66" cy="379.40" r="2.4" class="published"/>
+<circle cx="209.12" cy="379.40" r="2.4" class="published"/>
+<circle cx="222.58" cy="379.40" r="2.4" class="published"/>
+<circle cx="236.03" cy="376.60" r="2.4" class="published"/>
+<circle cx="249.49" cy="373.80" r="2.4" class="published"/>
+<circle cx="262.95" cy="373.80" r="2.4" class="published"/>
+<circle cx="276.41" cy="371.00" r="2.4" class="published"/>
+<circle cx="289.86" cy="368.20" r="2.4" class="published"/>
+<circle cx="303.32" cy="365.40" r="2.4" class="published"/>
+<circle cx="316.78" cy="362.60" r="2.4" class="published"/>
+<circle cx="330.24" cy="359.80" r="2.4" class="published"/>
+<circle cx="343.69" cy="357.00" r="2.4" class="published"/>
+<circle cx="357.15" cy="354.20" r="2.4" class="published"/>
+<circle cx="370.61" cy="351.40" r="2.4" class="published"/>
+<circle cx="384.07" cy="345.80" r="2.4" class="published"/>
+<circle cx="397.53" cy="343.00" r="2.4" class="published"/>
+<circle cx="410.98" cy="340.20" r="2.4" class="published"/>
+<circle cx="424.44" cy="334.60" r="2.4" class="published"/>
+<circle cx="437.90" cy="331.80" r="2.4" class="published"/>
+<circle cx="451.36" cy="326.20" r="2.4" class="published"/>
+<circle cx="464.81" cy="323.40" r="2.4" class="published"/>
+<circle cx="478.27" cy="317.80" r="2.4" class="published"/>
+<circle cx="491.73" cy="315.00" r="2.4" class="published"/>
+<circle cx="505.19" cy="309.40" r="2.4" class="published"/>
+<circle cx="518.64" cy="303.80" r="2.4" class="published"/>
+<circle cx="532.10" cy="298.20" r="2.4" class="published"/>
+<circle cx="545.56" cy="292.60" r="2.4" class="published"/>
+<circle cx="559.02" cy="287.00" r="2.4" class="published"/>
+<circle cx="572.47" cy="278.60" r="2.4" class="published"/>
+<circle cx="585.93" cy="273.00" r="2.4" class="published"/>
+<circle cx="599.39" cy="267.40" r="2.4" class="published"/>
+<circle cx="612.85" cy="261.80" r="2.4" class="published"/>
+<circle cx="626.31" cy="253.40" r="2.4" class="published"/>
+<circle cx="639.76" cy="247.37" r="3.4" class="estimated"/>
+<circle cx="653.22" cy="239.40" r="2.4" class="published"/>
+<circle cx="666.68" cy="233.80" r="2.4" class="published"/>
+<circle cx="680.14" cy="225.40" r="2.4" class="published"/>
+<circle cx="693.59" cy="219.80" r="2.4" class="published"/>
+<circle cx="707.05" cy="211.40" r="2.4" class="published"/>
+<circle cx="720.51" cy="205.80" r="2.4" class="published"/>
+<circle cx="733.97" cy="197.40" r="2.4" class="published"/>
+<circle cx="747.42" cy="189.00" r="2.4" class="published"/>
+<circle cx="760.88" cy="180.60" r="2.4" class="published"/>
+<circle cx="774.34" cy="172.20" r="2.4" class="published"/>
+<circle cx="787.80" cy="163.80" r="2.4" class="published"/>
+<circle cx="801.25" cy="155.40" r="2.4" class="published"/>
+<circle cx="814.71" cy="147.00" r="2.4" class="published"/>
+<circle cx="828.17" cy="135.80" r="2.4" class="published"/>
+<circle cx="841.63" cy="127.40" r="2.4" class="published"/>
+<circle cx="855.08" cy="119.00" r="2.4" class="published"/>
+<circle cx="868.54" cy="113.40" r="2.4" class="published"/>
+<text x="485" y="435" class="axis-title" text-anchor="middle">Actual character level</text>
+<text x="26" y="245" transform="rotate(-90 26 245)" text-anchor="middle">Progress to level 60</text>
+</svg>

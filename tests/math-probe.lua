@@ -120,6 +120,26 @@ for level = 1, 59 do
 end
 ReportSample(60, 0)
 assert(model.FormatLevel(0.5, 2) == "30.50" and model.FormatProgress(0.5, 2) == "50.00%")
+assert(model.FormatLevel((5.51 - 1) / 59, 0) == "5")
+assert(model.FormatLevel((5.45 - 1) / 59, 1) == "5.4")
+assert(model.FormatLevel((5.5 - 1) / 59, 1) == "5.5")
+
+local function CheckDisplayCutoffs(format, range, start, suffix)
+    for precision = 0, 2 do
+        local scale = 10^precision
+        local decimalFormat = "%." .. precision .. "f"
+        for units = 1, range * scale do
+            local cutoff = units / (range * scale)
+            local at = string.format(decimalFormat, start + units / scale) .. suffix
+            local below = string.format(decimalFormat, start + (units - 1) / scale) .. suffix
+            assert(format(cutoff, precision) == at)
+            assert(format(cutoff - 1e-12, precision) == below)
+        end
+    end
+end
+CheckDisplayCutoffs(model.FormatLevel, 59, 1, "")
+CheckDisplayCutoffs(model.FormatProgress, 100, 0, "%")
+
 for level = 2, 60 do
     local boundary = (level - 1) / 59
     assert(model.GetWholeLevel(boundary) == level)
@@ -131,23 +151,27 @@ for percent = 1, 100 do
     assert(model.GetWholePercent(boundary - 1e-12) == percent - 1)
 end
 
-for _, method in ipairs({ "raw", "reward" }) do
-    local threshold = 0
-    for level = 1, 59 do
+for _, range in ipairs({ { "level", 1, 60 }, { "percent", 0, 100 } }) do
+    local formatMode, first, last = range[1], range[2], range[3]
+    for _, method in ipairs({ "raw", "reward" }) do
+        local threshold = 0
+        for step = first, last - 1 do
+            local at = AtEarnedXP(threshold)
+            local xpInBar, required, milestone = model.GetExperienceProgress(method, at[method], threshold, formatMode)
+            assert(xpInBar == 0 and milestone == step and required > 0)
+            Emit("milestone", formatMode, method, milestone, threshold, required)
+            threshold = threshold + required
+            local before = AtEarnedXP(threshold - 1)
+            local beforeXP, beforeRequired, beforeMilestone =
+                model.GetExperienceProgress(method, before[method], threshold - 1, formatMode)
+            assert(beforeXP == required - 1 and beforeRequired == required and beforeMilestone == step)
+        end
+        assert(threshold == model.totalXP)
         local at = AtEarnedXP(threshold)
-        local xpInBar, required, milestone = model.GetExperienceProgress(method, at[method], threshold)
-        assert(xpInBar == 0 and milestone == level and required > 0)
-        Emit("milestone", method, milestone, threshold, required)
-        threshold = threshold + required
-        local before = AtEarnedXP(threshold - 1)
-        local beforeXP, beforeRequired, beforeMilestone = model.GetExperienceProgress(method, before[method], threshold - 1)
-        assert(beforeXP == required - 1 and beforeRequired == required and beforeMilestone == level)
+        local xpInBar, required, milestone = model.GetExperienceProgress(method, at[method], threshold, formatMode)
+        assert(xpInBar == required and milestone == last - 1)
+        Emit("milestone", formatMode, method, last, threshold, 0)
     end
-    assert(threshold == model.totalXP)
-    local at = AtEarnedXP(threshold)
-    local xpInBar, required, milestone = model.GetExperienceProgress(method, at[method], threshold)
-    assert(xpInBar == required and milestone == 59)
-    Emit("milestone", method, 60, threshold, 0)
 end
 
 -- Check the actual Lua implementation at every distinct whole-XP state.
