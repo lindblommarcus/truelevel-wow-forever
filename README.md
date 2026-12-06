@@ -4,7 +4,7 @@ TrueLevel shows your progress to level 60 as a level or percentage.
 
 <!-- BEGIN GENERATED LEVELING COMPARISON -->
 
-**Reward-Adjusted Level** accounts for higher-level monsters and quests awarding more XP. It measures progress using two curves, one based on monster kill XP and one based on median quest XP, and gives each a 50% weight. At the start of actual level 42, you’re **50.1%** of the way to 60, which displays as **TrueLevel 30** with zero decimals. [How the model works](#mathematical-model)
+**Reward-Adjusted Level** accounts for higher-level monsters and quests awarding more XP. It measures progress using two curves, one based on monster kill XP and one based on median quest XP, and gives each a 50% weight. At the start of actual level 42, you’re **50.1%** of the way to 60, which displays as **TrueLevel 30**. [How the model works](#mathematical-model)
 
 ## Actual level to TrueLevel
 
