@@ -5,7 +5,6 @@ local _, addon = ...
 addon.methods = {
     { key = "reward", label = "Reward-adjusted level" },
     { key = "actual", label = "Actual level" },
-    { key = "raw", label = "Raw XP level" },
 }
 
 local scales = { [0] = 1, [1] = 10, [2] = 100 }

@@ -97,7 +97,7 @@ function renderChart(reward, observed) {
 
 function levelingComparison(samples, rewardPositionAtPercent) {
     const reward = samples.filter(([, xp]) => Number(xp) === 0)
-        .map(([level, , , , progress, , , wholeLevel]) => ({
+        .map(([level, , , progress, wholeLevel]) => ({
             level: Number(level), percent: 100 * Number(progress), wholeLevel: Number(wholeLevel),
         }));
     assert.equal(reward.length, 60);
@@ -115,7 +115,7 @@ function levelingComparison(samples, rewardPositionAtPercent) {
 
     return {
         markdown: [
-            `**Reward-Adjusted Level** accounts for higher-level monsters and quests awarding more XP. It measures progress using two curves, one based on monster kill XP and one based on median quest XP, and gives each a 50% weight. At the start of actual level 42, you’re **${rewardPercent(42)}** of the way to 60, which displays as **TrueLevel ${displayedLevel(42)}** with zero decimals. [How the model works](#mathematical-model)`,
+            `**Reward-Adjusted Level** accounts for higher-level monsters and quests awarding more XP. It measures progress using two curves, one based on monster kill XP and one based on median quest XP, and gives each a 50% weight. At the start of actual level 42, you’re **${rewardPercent(42)}** of the way to 60, which displays as **TrueLevel ${displayedLevel(42)}**. [How the model works](#mathematical-model)`,
             "",
             "## Actual level to TrueLevel",
             "",
@@ -136,7 +136,7 @@ function levelingComparison(samples, rewardPositionAtPercent) {
             "",
             `![Linear, Reward-Adjusted and observed playtime progression by actual character level](${chartPath})`,
             "",
-            "Filled teal dots show published rounded percentages. Open dots estimate percentages from the article’s rounded hours remaining. [Source data](docs/data/icy-veins-leveling.json)",
+            "Filled teal dots show published rounded percentages. Open dots estimate percentages from the article’s rounded hours remaining.",
             "",
             "| At the start of actual level | Reward-Adjusted | Observed playtime |",
             "| ---: | ---: | ---: |",

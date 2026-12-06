@@ -5,6 +5,7 @@ local tooltip
 local hoverWatch = CreateFrame("Frame")
 local elapsedSinceCheck = 0
 local originalText, originalScale
+local tooltipLevel, tooltipProgress
 local displayed
 local isReplacementShown = false
 
@@ -17,32 +18,55 @@ end
 local function RefreshTooltip(force)
     local label = PlayerLevelText
     local frame = PlayerFrame
-    if not displayed or not label or not frame or not label:IsVisible()
-        or not frame:IsMouseMotionFocus() then
+    if not tooltipLevel or not label or not frame or frame:IsForbidden() or label:IsForbidden()
+        or frame.unit ~= "player" or not label:IsVisible() then
         HideTooltip()
         return
     end
     local badge = label:GetParent().LevelBackgroundCircle or label
+    local hasFocus = frame:IsMouseMotionFocus()
     local isOver = badge:IsMouseOver()
-    local text = label:GetText()
-    if (issecretvalue and (issecretvalue(isOver) or issecretvalue(text)))
-        or not isOver or text ~= displayed.text then
+    if (issecretvalue and (issecretvalue(hasFocus) or issecretvalue(isOver))) or not hasFocus or not isOver then
         HideTooltip()
         return
     end
 
-    if tooltip:IsShown() and not force then
+    if isReplacementShown then
+        local text = label:GetText()
+        if not displayed or (issecretvalue and issecretvalue(text)) or text ~= displayed.text then
+            HideTooltip()
+            return
+        end
+    end
+
+    if not tooltip then
+        tooltip = CreateFrame("GameTooltip", "TrueLevelPlayerTooltip", UIParent, "GameTooltipTemplate")
+        tooltip:EnableMouse(false)
+        tooltip:SetClampedToScreen(true)
+    elseif tooltip:IsShown() and not force then
         return
     end
     tooltip:SetOwner(frame, "ANCHOR_NONE")
     tooltip:ClearAllPoints()
     tooltip:SetPoint("TOPLEFT", badge, "BOTTOMRIGHT", 6, -4)
     tooltip:ClearLines()
-    tooltip:SetText("TrueLevel")
-    tooltip:AddDoubleLine("Actual Level", tostring(displayed.level), 1, 0.82, 0, 1, 1, 1)
-    tooltip:AddDoubleLine("Calculated Level", displayed.calculatedLevel, 1, 0.82, 0, 1, 1, 1)
-    tooltip:AddDoubleLine("Progression", displayed.percent, 1, 0.82, 0, 1, 1, 1)
-    tooltip:AddDoubleLine("Method", displayed.method, 1, 0.82, 0, 1, 1, 1)
+    local name, value = "Actual Level", tostring(tooltipLevel)
+    local settings = addon.settings
+    if settings.method == "actual" then
+        if settings.displayMode == "percent" then
+            name = "TrueLevel (%)"
+            value = tooltipProgress and addon.FormatProgress(tooltipProgress, settings.precision):sub(1, -2) or "—"
+        else
+            name = "TrueLevel"
+            value = tooltipProgress and addon.FormatLevel(tooltipProgress, settings.precision) or "—"
+        end
+    end
+    tooltip:AddDoubleLine(name, value, 1, 0.82, 0, 1, 1, 1)
+    local left, right = tooltip.TextLeft1, tooltip.TextRight1
+    if left and right then
+        left:SetFontObject(GameTooltipText)
+        right:SetFontObject(GameTooltipText)
+    end
     tooltip:Show()
 end
 
@@ -53,6 +77,13 @@ local function CheckHover(_, elapsed)
     end
     elapsedSinceCheck = 0
     RefreshTooltip()
+end
+
+function addon.RefreshPlayerFrameTooltip(level, progress)
+    tooltipLevel = addon.settings.showBadgeTooltip and level or nil
+    tooltipProgress = progress
+    hoverWatch:SetScript("OnUpdate", tooltipLevel and CheckHover or nil)
+    RefreshTooltip(true)
 end
 
 local function SetFittedText(label, text, sizePercent)
@@ -81,7 +112,7 @@ local function SetFittedText(label, text, sizePercent)
     end
 end
 
-function addon.RefreshPlayerFrame(level, progress, method, text, sizePercent)
+function addon.RefreshPlayerFrame(text, sizePercent)
     local settings = addon.settings
     local wantsCalculatedLevel = settings.method ~= "actual"
     local frame, label = PlayerFrame, PlayerLevelText
@@ -98,10 +129,8 @@ function addon.RefreshPlayerFrame(level, progress, method, text, sizePercent)
 
     -- Defer writes to the native region during lockdown.
     if InCombatLockdown() then
-        if (text ~= nil) ~= isReplacementShown or (text and (not displayed
-            or displayed.progress ~= progress or displayed.method ~= method or displayed.text ~= text
-            or displayed.precision ~= settings.precision or displayed.level ~= level
-            or displayed.sizePercent ~= sizePercent)) then
+        if (text ~= nil) ~= isReplacementShown
+            or (text and (not displayed or displayed.text ~= text or displayed.sizePercent ~= sizePercent)) then
             return "The Player Frame Will Update After Combat."
         end
         return
@@ -123,8 +152,6 @@ function addon.RefreshPlayerFrame(level, progress, method, text, sizePercent)
             if originalScale then
                 label:SetTextScale(originalScale)
             end
-            hoverWatch:SetScript("OnUpdate", nil)
-            HideTooltip()
             originalText, originalScale, displayed = nil, nil, nil
             isReplacementShown = false
         end
@@ -142,27 +169,8 @@ function addon.RefreshPlayerFrame(level, progress, method, text, sizePercent)
         SetFittedText(label, text, sizePercent)
     end
 
-    local showPercent = settings.displayMode == "percent"
-    displayed = {
-        level = level,
-        progress = progress,
-        method = method,
-        precision = settings.precision,
-        sizePercent = sizePercent,
-        text = text,
-        calculatedLevel = showPercent and addon.FormatLevel(progress, settings.precision) or text,
-        percent = addon.FormatProgress(progress, settings.precision),
-    }
-    if not isReplacementShown then
-        if not tooltip then
-            tooltip = CreateFrame("GameTooltip", "TrueLevelPlayerTooltip", UIParent, "GameTooltipTemplate")
-            tooltip:EnableMouse(false)
-            tooltip:SetClampedToScreen(true)
-        end
-        hoverWatch:SetScript("OnUpdate", CheckHover)
-    end
+    displayed = { text = text, sizePercent = sizePercent }
     isReplacementShown = true
-    RefreshTooltip(true)
 end
 
 function addon.InitializePlayerFrame()
@@ -171,7 +179,9 @@ function addon.InitializePlayerFrame()
             if UnitExists("player") then
                 -- Blizzard has just written the regular level, even if its text matches ours.
                 displayed = nil
-                HideTooltip()
+                if isReplacementShown then
+                    HideTooltip()
+                end
                 if addon.settings.method ~= "actual" or isReplacementShown then
                     addon.QueueRefresh()
                 end
@@ -187,7 +197,7 @@ function addon.InitializePlayerFrame()
                 and contextData.unit == "player" then
                 local showActual = settings.method ~= "actual"
                 local label = showActual and "Show Regular Level" or "Show TrueLevel"
-                local method = showActual and "actual" or settings.lastCalculatedMethod
+                local method = showActual and "actual" or "reward"
                 rootDescription:CreateButton(label, function()
                     addon.SetMethod(method)
                 end)

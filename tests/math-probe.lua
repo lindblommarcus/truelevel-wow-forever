@@ -39,23 +39,23 @@ end
 
 local function CheckLiveInput()
     local badLevel, levelReason = model.Calculate(12.5, 0, 8800)
-    assert(next(badLevel) == nil and levelReason == "invalid-level")
+    assert(badLevel == nil and levelReason == "invalid-level")
     local noXP, xpReason = model.Calculate(12, nil, 10100)
-    assert(next(noXP) == nil and xpReason == "invalid-xp")
+    assert(noXP == nil and xpReason == "invalid-xp")
     assert(select(2, model.Calculate(12, 0/0, 10100)) == "invalid-xp")
     assert(select(2, model.Calculate(12, -1, 10100)) == "invalid-xp")
     assert(select(2, model.Calculate(12, 10101, 10100)) == "invalid-xp")
     assert(select(2, model.Calculate(12, 0, 10101)) == "xp-mismatch")
-    assert(model.Calculate(1, 0).reward == 0 and model.Calculate(60).reward == 1)
+    assert(model.Calculate(1, 0) == 0 and model.Calculate(60) == 1)
 end
 
 local function CheckInvalidReferences()
     local function invalidReward(data)
         local result, reason, earned = data.Calculate(12, 40, 10100)
-        assert(result.raw == model.Calculate(12, 40, 10100).raw and result.reward == nil)
+        assert(result == nil)
         assert(reason == "invalid-reward-table" and earned == 44040)
-        assert(data.GetExperienceProgress("reward", 0.1, earned) == nil)
-        assert(data.Calculate(1, 0).raw == 0 and data.Calculate(60).raw == 1)
+        assert(data.GetExperienceProgress(0.1, earned) == nil)
+        assert(select(3, data.Calculate(1, 0)) == 0 and select(3, data.Calculate(60)) == model.totalXP)
     end
     invalidReward(LoadModel(function(data) data.referenceQuestXP = nil end))
     for _, invalid in ipairs({ 0, -1, 0/0, math.huge, 1e-310, "100" }) do
@@ -65,12 +65,12 @@ local function CheckInvalidReferences()
     invalidReward(LoadModel(function(data) data.MonsterXPAtLevel = function() return 0 end end))
     local unusualValid = LoadModel(function(data) data.referenceQuestXP[12] = 40.5 end)
     local result, reason = unusualValid.Calculate(12, 40, 10100)
-    assert(not reason and result.reward > 0 and result.reward < 1)
+    assert(not reason and result > 0 and result < 1)
 
     local function invalidXP(data)
         local result, reason, earned = data.Calculate(12, 40, 10100)
-        assert(next(result) == nil and reason == "invalid-xp-table" and earned == nil)
-        assert(data.totalXP == nil and data.GetExperienceProgress("raw", 0.1, 40) == nil)
+        assert(result == nil and reason == "invalid-xp-table" and earned == nil)
+        assert(data.totalXP == nil and data.GetExperienceProgress(0.1, 40) == nil)
     end
     invalidXP(LoadModel(function(data) data.requiredXP = nil end))
     invalidXP(LoadModel(function(data) data.requiredXP[1] = nil end))
@@ -100,16 +100,14 @@ local function ReportSample(level, xp, cap)
     local result, reason, earned = model.Calculate(level, xp, cap)
     assert(not reason)
     local scaledResult = scaled.Calculate(level, xp, cap)
-    assert(Close(result.reward, scaledResult.reward))
-    assert(Close(proportional.Calculate(level, xp, cap).reward, monstersAsQuests.Calculate(level, xp, cap).reward))
+    assert(Close(result, scaledResult))
+    assert(Close(proportional.Calculate(level, xp, cap), monstersAsQuests.Calculate(level, xp, cap)))
     local readouts = {}
     for precision = 0, 2 do
-        readouts[#readouts + 1] = model.FormatLevel(result.raw, precision)
-        readouts[#readouts + 1] = model.FormatProgress(result.raw, precision)
-        readouts[#readouts + 1] = model.FormatLevel(result.reward, precision)
-        readouts[#readouts + 1] = model.FormatProgress(result.reward, precision)
+        readouts[#readouts + 1] = model.FormatLevel(result, precision)
+        readouts[#readouts + 1] = model.FormatProgress(result, precision)
     end
-    Emit("sample", level, xp, earned, result.raw, result.reward, (table.unpack or unpack)(readouts))
+    Emit("sample", level, xp, earned, result, (table.unpack or unpack)(readouts))
 end
 
 for level = 1, 59 do
@@ -153,43 +151,41 @@ end
 
 for _, range in ipairs({ { "level", 1, 60 }, { "percent", 0, 100 } }) do
     local formatMode, first, last = range[1], range[2], range[3]
-    for _, method in ipairs({ "raw", "reward" }) do
-        local threshold = 0
-        for step = first, last - 1 do
-            local at = AtEarnedXP(threshold)
-            local xpInBar, required, milestone = model.GetExperienceProgress(method, at[method], threshold, formatMode)
-            assert(xpInBar == 0 and milestone == step and required > 0)
-            Emit("milestone", formatMode, method, milestone, threshold, required)
-            threshold = threshold + required
-            local before = AtEarnedXP(threshold - 1)
-            local beforeXP, beforeRequired, beforeMilestone =
-                model.GetExperienceProgress(method, before[method], threshold - 1, formatMode)
-            assert(beforeXP == required - 1 and beforeRequired == required and beforeMilestone == step)
-        end
-        assert(threshold == model.totalXP)
+    local threshold = 0
+    for step = first, last - 1 do
         local at = AtEarnedXP(threshold)
-        local xpInBar, required, milestone = model.GetExperienceProgress(method, at[method], threshold, formatMode)
-        assert(xpInBar == required and milestone == last - 1)
-        Emit("milestone", formatMode, method, last, threshold, 0)
+        local xpInBar, required, milestone = model.GetExperienceProgress(at, threshold, formatMode)
+        assert(xpInBar == 0 and milestone == step and required > 0)
+        Emit("milestone", formatMode, milestone, threshold, required)
+        threshold = threshold + required
+        local before = AtEarnedXP(threshold - 1)
+        local beforeXP, beforeRequired, beforeMilestone =
+            model.GetExperienceProgress(before, threshold - 1, formatMode)
+        assert(beforeXP == required - 1 and beforeRequired == required and beforeMilestone == step)
     end
+    assert(threshold == model.totalXP)
+    local at = AtEarnedXP(threshold)
+    local xpInBar, required, milestone = model.GetExperienceProgress(at, threshold, formatMode)
+    assert(xpInBar == required and milestone == last - 1)
+    Emit("milestone", formatMode, last, threshold, 0)
 end
 
 -- Check the actual Lua implementation at every distinct whole-XP state.
-local previousRaw, previousReward = -1, -1
+local previous = -1
 local count = 0
 for level = 1, 59 do
     local cap = model.requiredXP[level]
     local before = model.Calculate(level, cap, cap)
     local after = model.Calculate(level + 1, 0, model.requiredXP[level + 1])
-    assert(before.raw == after.raw and before.reward == after.reward, "Discontinuity at actual level " .. level)
+    assert(before == after, "Discontinuity at actual level " .. level)
     for xp = 0, cap - 1 do
         local result, reason, earned = model.Calculate(level, xp, cap)
-        assert(not reason and earned == count and result.raw > previousRaw and result.reward > previousReward)
-        previousRaw, previousReward = result.raw, result.reward
+        assert(not reason and earned == count and result > previous)
+        previous = result
         count = count + 1
     end
 end
 local capped, reason, earned = model.Calculate(60)
-assert(not reason and earned == count and capped.raw == 1 and capped.reward == 1)
-assert(capped.raw > previousRaw and capped.reward > previousReward)
+assert(not reason and earned == count and capped == 1)
+assert(capped > previous)
 Emit("checked", count + 1)

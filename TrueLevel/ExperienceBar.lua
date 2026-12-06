@@ -10,7 +10,7 @@ end
 
 local function GetTrueLevelValues(state)
     local bar = state.bar
-    if not state.method or not IsWritable(bar) or not IsWritable(bar.StatusBar)
+    if not state.formatMode or not IsWritable(bar) or not IsWritable(bar.StatusBar)
         or (bar.IsCapped and bar:IsCapped()) then
         return
     end
@@ -22,14 +22,14 @@ local function GetTrueLevelValues(state)
     requiredXP = addon.IsNumber(requiredXP) and requiredXP or nil
     local progress, _, earnedXP = addon.Calculate(actualLevel, xp, requiredXP)
     local shownXP, shownRequired, milestone =
-        addon.GetExperienceProgress(state.method, progress[state.method], earnedXP, state.formatMode)
+        addon.GetExperienceProgress(progress, earnedXP, state.formatMode)
     return shownXP, shownRequired, milestone, actualLevel
 end
 
 local function UpdateRestedMarker(state)
     local bar = state.bar
     local tick, fill = bar.ExhaustionTick, bar.ExhaustionLevelFillBar
-    if not state.method or not IsWritable(tick) or not IsWritable(fill) then
+    if not state.formatMode or not IsWritable(tick) or not IsWritable(fill) then
         return
     end
     local restedXP = GetXPExhaustion()
@@ -98,9 +98,9 @@ local function ObserveBar(bar)
     return state
 end
 
-local function ApplyDisplay(state, method, label, formatMode)
+local function ApplyDisplay(state, label, formatMode)
     local bar = state.bar
-    state.method, state.label, state.formatMode = method, label, formatMode
+    state.label, state.formatMode = label, formatMode
     if bar.StatusBar.Reset then
         bar.StatusBar:Reset()
     end
@@ -108,11 +108,8 @@ local function ApplyDisplay(state, method, label, formatMode)
 end
 
 function addon.RefreshExperienceBar(label)
-    local method = addon.settings.method
-    if method == "actual" then
-        method = nil
-    end
-    local formatMode = method and addon.settings.displayMode
+    local settings = addon.settings
+    local formatMode = settings.method == "reward" and settings.displayMode or nil
     local manager = StatusTrackingBarManager
     local barTypes = StatusTrackingBarInfo and StatusTrackingBarInfo.BarsEnum
     local experienceIndex = barTypes and barTypes.Experience
@@ -130,18 +127,18 @@ function addon.RefreshExperienceBar(label)
                 and type(tick.UpdateTickPosition) == "function" and type(tick.ExhaustionToolTipText) == "function" then
                 found = true
                 local state = nativeBars[bar]
-                if method ~= (state and state.method) or formatMode ~= (state and state.formatMode) then
+                if formatMode ~= (state and state.formatMode) then
                     if InCombatLockdown() then
                         waitingForCombat = true
                     else
                         state = state or ObserveBar(bar)
-                        ApplyDisplay(state, method, label, formatMode)
+                        ApplyDisplay(state, label, formatMode)
                     end
                 end
             end
         end
     end
-    if method and not found then
+    if formatMode and not found then
         return "The Blizzard Experience Bar Is Unavailable."
     end
     if waitingForCombat then

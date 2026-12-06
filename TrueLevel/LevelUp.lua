@@ -93,7 +93,7 @@ local function CreateBanner()
     appear:SetFromAlpha(0)
     appear:SetToAlpha(1)
     appear:SetDuration(0.25)
-    appear:SetEndDelay(4.5)
+    appear:SetEndDelay(3.5)
     appear:SetOrder(1)
 
     local fade = animation:CreateAnimation("Alpha")
@@ -147,6 +147,18 @@ end
 
 function addon.UpdateLevelUpCelebration(method, progress, earnedXP, actualLevel)
     previewProgress = progress
+    -- The XP update can reach full progress just before the actual level changes.
+    if actualLevel == addon.maxLevel or progress == 1 then
+        if lastMilestone ~= addon.maxLevel or lastActualLevel ~= actualLevel then
+            if banner and banner:IsShown() then
+                banner.animation:Stop()
+                banner:Hide()
+            end
+            addon.SetBannerSizePreview(false)
+        end
+        lastMethod, lastEarnedXP, lastMilestone, lastActualLevel = method, earnedXP, addon.maxLevel, actualLevel
+        return
+    end
     if method ~= lastMethod then
         lastMethod = method
         lastEarnedXP, lastMilestone, lastActualLevel = nil, nil, nil

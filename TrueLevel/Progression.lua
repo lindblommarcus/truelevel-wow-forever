@@ -24,8 +24,7 @@ local function BuildCumulativeXP()
         end
         cumulativeXP[level] = cumulativeXP[level - 1] + xp
     end
-    -- The raw milestone numerator must also fit in an exactly representable integer.
-    if cumulativeXP[levelSpan] <= 2^53 / math.max(levelSpan, percentSpan) then
+    if cumulativeXP[levelSpan] < 2^53 then
         return cumulativeXP
     end
 end
@@ -77,19 +76,11 @@ function addon.ProgressAtLevel(level)
 end
 
 local function BuildThresholds(intervals)
-    if not totalXP then
-        return {}
-    end
-
-    local raw = { [0] = 0, [intervals] = totalXP }
-    for step = 1, intervals - 1 do
-        raw[step] = math.ceil(step * totalXP / intervals)
-    end
     if not RewardProgressAt then
-        return { raw = raw }
+        return
     end
 
-    local reward = { [0] = 0, [intervals] = totalXP }
+    local thresholds = { [0] = 0, [intervals] = totalXP }
     local actualLevel = 1
     for step = 1, intervals - 1 do
         local targetProgress = step / intervals
@@ -107,9 +98,9 @@ local function BuildThresholds(intervals)
                 high = middle
             end
         end
-        reward[step] = cumulativeXP[actualLevel - 1] + low
+        thresholds[step] = cumulativeXP[actualLevel - 1] + low
     end
-    return { raw = raw, reward = reward }
+    return thresholds
 end
 
 local levelThresholds = BuildThresholds(levelSpan)
@@ -117,34 +108,33 @@ local percentThresholds = BuildThresholds(percentSpan)
 
 function addon.Calculate(level, xp, liveRequiredXP)
     if not IsFiniteNumber(level) or level % 1 ~= 0 or level < 1 or level > maxLevel then
-        return {}, "invalid-level"
+        return nil, "invalid-level"
     end
     if not totalXP then
-        return {}, "invalid-xp-table"
+        return nil, "invalid-xp-table"
     end
 
-    local earnedXP, rawProgress
+    local earnedXP
     if level == maxLevel then
-        earnedXP, rawProgress = totalXP, 1
+        earnedXP = totalXP
     elseif level == 1 and xp == 0 then
-        earnedXP, rawProgress = 0, 0
+        earnedXP = 0
     else
         if not IsFiniteNumber(xp) or not IsFiniteNumber(liveRequiredXP) or liveRequiredXP <= 0
             or xp < 0 or xp > liveRequiredXP then
-            return {}, "invalid-xp"
+            return nil, "invalid-xp"
         end
         if liveRequiredXP ~= requiredXP[level] then
-            return {}, "xp-mismatch"
+            return nil, "xp-mismatch"
         end
         earnedXP = cumulativeXP[level - 1] + xp
-        rawProgress = earnedXP / totalXP
     end
 
     if not RewardProgressAt then
-        return { raw = rawProgress }, "invalid-reward-table", earnedXP
+        return nil, "invalid-reward-table", earnedXP
     end
     local rewardProgress = level == maxLevel and 1 or RewardProgressAt(level, xp)
-    return { raw = rawProgress, reward = rewardProgress }, nil, earnedXP
+    return rewardProgress, nil, earnedXP
 end
 
 local function WholeProgressUnits(progress, units)
@@ -174,10 +164,9 @@ function addon.GetWholePercent(progress)
     return addon.GetPercentUnits(progress, 1)
 end
 
-function addon.GetExperienceProgress(method, progress, earnedXP, formatMode)
+function addon.GetExperienceProgress(progress, earnedXP, formatMode)
     local showPercent = formatMode == "percent"
-    local thresholds = showPercent and percentThresholds or levelThresholds
-    local boundaries = thresholds[method]
+    local boundaries = showPercent and percentThresholds or levelThresholds
     if not boundaries or not progress or not earnedXP then
         return
     end

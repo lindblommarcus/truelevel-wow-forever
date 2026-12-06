@@ -1,29 +1,25 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 
-local _, addon = ...
+local addonName, addon = ...
 local window
 local rows = {}
 local precisionButtons = {}
 local displayButtons = {}
 local displayModes = { "Level", "Percent" }
-local badgeHeading, levelUpHeading
+local levelUpHeading
 local precisionLabel, sizeLabel
 local totalXPText
 local minimapButton, settingsHint, status
 local automaticSize, automaticLabel, sizeSlider, sizeValue
 local playerMenuToggle, playerMenuLabel
+local badgeTooltipToggle, badgeTooltipLabel
 local levelUpLabel, levelUpCheckbox, levelUpPreview, levelUpReset
 local bannerColorLabel, bannerColorButton, bannerSwatch
 local bannerSizeLabel, bannerSizeSlider, bannerSizeValue
 
-local explanations = {
-    raw = {
-        "Your earned XP divided by the total XP needed for level 60, shown on a 1–60 scale. Ignores increasing XP rewards.",
-    },
-    reward = {
-        "Adjusts your level based on how much XP monsters and quests reward at each level.",
-        "For example, reaching regular level 42 puts you at about TrueLevel 30.6, or 50% of the way to level 60.",
-    },
+local rewardExplanation = {
+    "Adjusts your level based on how much XP monsters and quests reward at each level.",
+    "For example, reaching regular level 42 puts you at about TrueLevel 30.6, or 50% of the way to level 60.",
 }
 
 local function CreateLabel(parent, text, font)
@@ -177,8 +173,8 @@ local function CreateWindow()
         end)
         radio:SetPoint("LEFT", window, "TOPLEFT", left, offset)
         lastMethodRadio = radio
-        if explanations[method.key] then
-            CreateInfoIcon(radio.text, method.label, explanations[method.key])
+        if method.key == "reward" then
+            CreateInfoIcon(radio.text, method.label, rewardExplanation)
         end
 
         settingFont = settingFont or radio.text:GetFontObject()
@@ -204,18 +200,12 @@ local function CreateWindow()
         displayButtons[mode] = button
     end
 
-    local statisticsHeading = CreateLabel(window, "Statistics")
-    totalXPText = CreateLabel(window, "", settingFont)
-    totalXPText:SetPoint("TOPLEFT", statisticsHeading, "BOTTOMLEFT", 0, -8)
+    local badgeHeading = CreateLabel(window, "Player frame")
 
-    badgeHeading = CreateLabel(window, "Player frame level badge")
-
-    local optionsOffset = 105
-    local optionsLabelWidth = optionsOffset - 8
-    precisionLabel = CreateLabel(window, "Decimal places", settingFont)
+    precisionLabel = CreateLabel(window, "Level badge decimal places", settingFont)
     precisionLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -26)
-    precisionLabel:SetWidth(optionsLabelWidth)
     precisionLabel:SetJustifyH("LEFT")
+    local optionsOffset = math.ceil(precisionLabel:GetStringWidth()) + 14
     for precision = 0, 2 do
         local button = CreateRadio(window, tostring(precision), function()
             addon.SetPrecision(precision)
@@ -224,11 +214,11 @@ local function CreateWindow()
         precisionButtons[precision] = button
     end
 
-    automaticLabel = CreateLabel(window, "Automatic font size", settingFont)
+    automaticLabel = CreateLabel(window, "Automatic level badge font size", settingFont)
     automaticLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -51)
     automaticSize = CreateCheckbox(window, automaticLabel, addon.SetAutomaticTextSize)
 
-    sizeLabel = CreateLabel(window, "Font size", settingFont)
+    sizeLabel = CreateLabel(window, "Level badge font size", settingFont)
     sizeLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -77)
     sizeSlider = CreateSizeSlider(addon.levelTextSize, 110, addon.SetTextSizePercent)
     sizeSlider:SetPoint("LEFT", sizeLabel, "LEFT", optionsOffset, 0)
@@ -239,6 +229,10 @@ local function CreateWindow()
     playerMenuLabel = CreateLabel(window, "Show level toggle in right-click menu", settingFont)
     playerMenuLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -103)
     playerMenuToggle = CreateCheckbox(window, playerMenuLabel, addon.SetPlayerMenuToggleShown)
+
+    badgeTooltipLabel = CreateLabel(window, "Show information on level badge hover", settingFont)
+    badgeTooltipLabel:SetPoint("LEFT", badgeHeading, "TOPLEFT", 0, -129)
+    badgeTooltipToggle = CreateCheckbox(window, badgeTooltipLabel, addon.SetBadgeTooltipShown)
 
     levelUpHeading = CreateLabel(window, "TrueLevel-up")
     CreateInfoIcon(levelUpHeading, "TrueLevel-up", {
@@ -283,6 +277,10 @@ local function CreateWindow()
     levelUpReset:SetPoint("LEFT", levelUpHeading, "TOPLEFT", 0, appearanceOffset - 28)
     levelUpReset:SetScript("OnClick", addon.ResetBannerAppearance)
 
+    local levelCapNote = CreateLabel(window, "Level 60 uses Blizzard's level-up celebration only.", GameFontHighlightSmall)
+    levelCapNote:SetPoint("TOPLEFT", levelUpReset, "BOTTOMLEFT", 0, -8)
+    levelCapNote:SetTextColor(0.65, 0.65, 0.65)
+
     local generalHeading = CreateLabel(window, "General")
     local minimapLabel = CreateLabel(window, "Show minimap button", settingFont)
     minimapLabel:SetPoint("TOPLEFT", generalHeading, "BOTTOMLEFT", 0, -9)
@@ -291,9 +289,13 @@ local function CreateWindow()
     hintLabel:SetPoint("TOPLEFT", minimapLabel, "BOTTOMLEFT", 0, -12)
     settingsHint = CreateCheckbox(window, hintLabel, addon.SetSettingsHintShown)
 
+    local statisticsHeading = CreateLabel(window, "Statistics")
+    totalXPText = CreateLabel(window, "Total XP earned: —/—", settingFont)
+    totalXPText:SetPoint("TOPLEFT", statisticsHeading, "BOTTOMLEFT", 0, -8)
+
     local statusGap = 22
     status = CreateLabel(window, "", settingFont)
-    status:SetPoint("TOPLEFT", hintLabel, "BOTTOMLEFT", 0, -statusGap)
+    status:SetPoint("TOPLEFT", totalXPText, "BOTTOMLEFT", 0, -statusGap)
     status:SetWidth(width - 2 * left)
     status:SetJustifyH("LEFT")
     status:SetJustifyV("TOP")
@@ -310,31 +312,38 @@ local function CreateWindow()
     local credit = CreateLabel(window, "Made by Smörgås", GameFontHighlightSmall)
     credit:SetPoint("BOTTOMRIGHT", -23, 16)
     credit:SetTextColor(0.65, 0.65, 0.65)
+    local version = C_AddOns.GetAddOnMetadata(addonName, "Version")
+    if version then
+        local versionText = CreateLabel(window, "Version: " .. version, GameFontHighlightSmall)
+        versionText:SetPoint("BOTTOMRIGHT", credit, "TOPRIGHT", 0, 3)
+        versionText:SetTextColor(0.65, 0.65, 0.65)
+    end
 
     local sectionGap = 21
-    local menuOverhang = math.max(0, (playerMenuToggle:GetHeight() - playerMenuLabel:GetStringHeight()) / 2)
+    local tooltipOverhang = math.max(0, (badgeTooltipToggle:GetHeight() - badgeTooltipLabel:GetStringHeight()) / 2)
+    local hintOverhang = math.max(0, (settingsHint:GetHeight() - hintLabel:GetStringHeight()) / 2)
     displayHeading:SetPoint("TOPLEFT", lastMethodRadio, "BOTTOMLEFT", 0, -sectionGap)
-    statisticsHeading:SetPoint("TOPLEFT", displayButtons.level, "BOTTOMLEFT", 0, -sectionGap)
-    badgeHeading:SetPoint("TOPLEFT", totalXPText, "BOTTOMLEFT", 0, -sectionGap)
-    levelUpHeading:SetPoint("TOPLEFT", playerMenuLabel, "BOTTOMLEFT", 0, -sectionGap - menuOverhang)
-    generalHeading:SetPoint("TOPLEFT", levelUpReset, "BOTTOMLEFT", 0, -sectionGap)
+    badgeHeading:SetPoint("TOPLEFT", displayButtons.level, "BOTTOMLEFT", 0, -sectionGap)
+    levelUpHeading:SetPoint("TOPLEFT", badgeTooltipLabel, "BOTTOMLEFT", 0, -sectionGap - tooltipOverhang)
+    generalHeading:SetPoint("TOPLEFT", levelCapNote, "BOTTOMLEFT", 0, -sectionGap)
+    statisticsHeading:SetPoint("TOPLEFT", hintLabel, "BOTTOMLEFT", 0, -sectionGap - hintOverhang)
 
-    for _, heading in ipairs({ methodHeader, levelHeader, progressHeader, displayHeading, statisticsHeading, badgeHeading,
-        levelUpHeading, generalHeading }) do
+    for _, heading in ipairs({ methodHeader, levelHeader, progressHeader, displayHeading, badgeHeading, levelUpHeading,
+        generalHeading, statisticsHeading }) do
         heading:SetJustifyH((heading == levelHeader or heading == progressHeader) and "RIGHT" or "LEFT")
         local _, fontSize = heading:GetFont()
         heading:SetTextScale((fontSize + 1) / fontSize)
     end
 
     window:SetScript("OnShow", function(self)
-        local top, lastLabelBottom = self:GetTop(), hintLabel:GetBottom()
+        local top, lastLabelBottom = self:GetTop(), totalXPText:GetBottom()
         if top and lastLabelBottom then
             self:SetHeight(top - lastLabelBottom + statusGap + 77)
         end
     end)
 end
 
-function addon.RefreshSettings(actualLevel, progressByMethod, earnedXP, unavailableReason, frameStatus, sizePercent)
+function addon.RefreshSettings(actualLevel, rewardProgress, earnedXP, unavailableReason, frameStatus, sizePercent)
     if not window or not window:IsShown() then
         return
     end
@@ -342,11 +351,13 @@ function addon.RefreshSettings(actualLevel, progressByMethod, earnedXP, unavaila
     local calculatedMethodSelected = settings.method ~= "actual"
     local methodPrecision = 2
     for key, row in pairs(rows) do
-        local progress = progressByMethod[key]
-        local levelText = progress and addon.FormatLevel(progress, methodPrecision)
-        if key == "actual" and actualLevel then
-            levelText = string.format("%d", actualLevel)
-            progress = actualLevel / addon.maxLevel
+        local progress, levelText
+        if key == "actual" then
+            levelText = actualLevel and string.format("%d", actualLevel)
+            progress = actualLevel and actualLevel / addon.maxLevel
+        else
+            progress = rewardProgress
+            levelText = progress and addon.FormatLevel(progress, methodPrecision)
         end
         row.radio:SetChecked(settings.method == key)
         row.value:SetText(levelText or "—")
@@ -354,12 +365,12 @@ function addon.RefreshSettings(actualLevel, progressByMethod, earnedXP, unavaila
     end
     local earnedText = earnedXP and string.format("%d", earnedXP) or "—"
     local totalText = addon.totalXP and string.format("%d", addon.totalXP) or "—"
-    totalXPText:SetText(string.format("Total XP earned: %s/%s", earnedText, totalText))
+    local earnedPercent = earnedXP and addon.totalXP and " - " .. addon.FormatProgress(earnedXP / addon.totalXP, 0) or ""
+    totalXPText:SetText(string.format("Total XP earned: %s/%s%s", earnedText, totalText, earnedPercent))
 
     for mode, button in pairs(displayButtons) do
         button:SetChecked(settings.displayMode == mode)
     end
-    SetControlTextEnabled(badgeHeading, calculatedMethodSelected or addon.playerMenuAvailable)
     SetControlTextEnabled(precisionLabel, calculatedMethodSelected)
     for precision, button in pairs(precisionButtons) do
         RefreshCheckButton(button, button.text, settings.precision == precision, calculatedMethodSelected)
@@ -369,10 +380,11 @@ function addon.RefreshSettings(actualLevel, progressByMethod, earnedXP, unavaila
     SetControlTextEnabled(sizeLabel, canResizeBadge)
     RefreshSizeSlider(sizeSlider, sizeValue, sizePercent, canResizeBadge)
     RefreshCheckButton(playerMenuToggle, playerMenuLabel, settings.showPlayerMenuToggle, addon.playerMenuAvailable)
+    badgeTooltipToggle:SetChecked(settings.showBadgeTooltip)
 
     SetControlTextEnabled(levelUpHeading, calculatedMethodSelected)
     RefreshCheckButton(levelUpCheckbox, levelUpLabel, settings.showLevelUpBanner, calculatedMethodSelected)
-    SetButtonEnabled(levelUpPreview, progressByMethod[settings.method] ~= nil)
+    SetButtonEnabled(levelUpPreview, calculatedMethodSelected and rewardProgress ~= nil)
     SetButtonEnabled(levelUpReset, calculatedMethodSelected)
     local canChooseColor = calculatedMethodSelected and ColorPickerFrame ~= nil
     SetControlTextEnabled(bannerColorLabel, canChooseColor)

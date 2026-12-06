@@ -82,7 +82,7 @@ Both curves put halfway around actual level 42, and they agree closely at levels
 | `M(i)` | Base XP for a solo, same-level, non-elite monster kill |
 | `Q(i)` | Median base reward for eligible quests of quest level `i` |
 | `F` | Fraction of the current level completed, `x / X(L)` for `L < 60` |
-| `P` | Normalized progression for the selected method, from 0 to 1 |
+| `P` | Normalized Reward-Adjusted progression, from 0 to 1 |
 
 ### Reward-Adjusted Level
 
@@ -106,16 +106,6 @@ P_reward = (P_monster + P_quest) / 2
 
 TrueLevel averages **after** normalizing each path. The weights represent equal influence on the displayed progression. If every award in one path is multiplied by a constant, the factor cancels in that path's normalization. If the two reward series are proportional across all actual levels, the normalized paths are identical and every blend gives the same answer. The bundled reward series are not proportional. [Weighting analysis](docs/math-validation.md#weighting-sensitivity)
 
-### Raw XP Level
-
-Every earned XP point has the same value. `T` is the total required XP, `E` is earned XP including the current level, and the relative size of a full actual level is `X(i) / T` of total progress.
-
-```text
-T = sum(i = 1..59, X(i)) = 4,084,700 XP
-E(L, x) = sum(i = 1..L−1, X(i)) + x
-P_raw = E / T
-```
-
 ### Display, milestones and edge cases
 
 ```text
@@ -129,15 +119,17 @@ Progression percentage = 100 × P
 | 0.5 | 30.50 | 50.00% |
 | 1 | 60.00 | 100.00% |
 
-The start of level 1 at zero XP and the level 60 cap return the endpoints directly. Empty sums are zero. With valid static data, the end of one actual level matches the start of the next. Progress is linear within an actual level and strictly increases with XP up to the cap. The **Actual level** row shows the native level and `100 × L / 60` independently of these two XP-based methods.
+The start of level 1 at zero XP and the level 60 cap return the endpoints directly. Empty sums are zero. With valid static data, the end of one actual level matches the start of the next. Progress is linear within an actual level and strictly increases with XP up to the cap. The **Actual level** row shows the native level and `100 × L / 60`.
+
+**Statistics** shows the XP required for completed levels plus XP earned in the current level. The percentage is that total divided by 4,084,700 XP, rounded down to a whole percent.
 
 Displayed levels and percentages round down to the selected precision. For example, TrueLevel 5.51 displays as 5 with zero decimals, and TrueLevel 5.45 displays as 5.4 with one decimal. The display advances as soon as the underlying progress reaches the displayed value.
 
-In Level format, a whole TrueLevel `t` sets the target to `(t − 1) / 59`. In Percent format, a whole percent `p` sets the target to `p / 100`. A milestone is the first whole earned XP at which `P` meets or exceeds the target. For Raw XP it is `ceil(T × target)`. For Reward-Adjusted Level, the code finds the containing actual level and searches its whole XP values. The XP bar displays the XP since the current milestone over the difference to the next milestone. At the cap it treats the last interval as filled.
+In Level format, a whole TrueLevel `t` sets the target to `(t − 1) / 59`. In Percent format, a whole percent `p` sets the target to `p / 100`. A milestone is the first whole earned XP at which `P` meets or exceeds the target. The code finds the containing actual level and searches its whole XP values. The XP bar displays the XP since the current milestone over the difference to the next milestone. At the cap it treats the last interval as filled.
 
-Automatic celebrations use the exact whole TrueLevel milestone. The automatic percentage banner displays the percentage equivalent of the milestone, rounded down. The percentage preview shows `min(100, floor(100 × P) + 1)`.
+Automatic celebrations use the exact whole TrueLevel milestone through TrueLevel 59. Level 60 uses Blizzard's level-up celebration. The automatic percentage banner displays the percentage equivalent of the milestone, rounded down. The percentage preview shows `min(100, floor(100 × P) + 1)`.
 
-Unavailable or out-of-range live XP withholds the calculated rows between the endpoints. A live XP requirement that disagrees with `X(L)` also withholds those values. Invalid bundled XP requirements disable both calculations. A missing, nonpositive, or non-finite bundled reward disables Reward-Adjusted Level while Raw XP stays available. A positive fractional quest median is valid. [Calculation and thresholds](TrueLevel/Progression.lua) · [Display formatting](TrueLevel/ProgressDisplay.lua) · [Celebrations](TrueLevel/LevelUp.lua)
+Unavailable or out-of-range live XP withholds the calculated values between the endpoints. A live XP requirement that disagrees with `X(L)` also withholds those values. Invalid bundled XP requirements affect TrueLevel and the XP statistics. A missing, nonpositive, or non-finite bundled reward disables TrueLevel. A positive fractional quest median is valid. [Calculation and thresholds](TrueLevel/Progression.lua) · [Display formatting](TrueLevel/ProgressDisplay.lua) · [Celebrations](TrueLevel/LevelUp.lua)
 
 ### Reference data and assumptions
 

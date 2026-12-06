@@ -68,11 +68,7 @@ local function LoadSettings(saved)
     if precision ~= 0 and precision ~= 1 and precision ~= 2 then
         precision = 0
     end
-    local method = labels[saved.method] and saved.method or (saved.replace == false and "actual" or "reward")
-    local lastCalculatedMethod = method ~= "actual" and method or saved.lastCalculatedMethod
-    if lastCalculatedMethod ~= "raw" and lastCalculatedMethod ~= "reward" then
-        lastCalculatedMethod = "reward"
-    end
+    local method = (saved.method == "actual" or saved.replace == false) and "actual" or "reward"
     local displayMode = saved.displayMode == "percent" and "percent" or "level"
     local showLevelUpBanner = saved.showLevelUpBanner
     if showLevelUpBanner == nil then
@@ -84,13 +80,13 @@ local function LoadSettings(saved)
         end
     end
     return {
-        method = saved.replace == false and "actual" or method,
-        lastCalculatedMethod = lastCalculatedMethod,
+        method = method,
         precision = precision,
         displayMode = displayMode,
         autoTextSize = saved.autoTextSize ~= false,
         textSizePercent = NormalizeSize(saved.textSizePercent, addon.levelTextSize),
         showPlayerMenuToggle = saved.showPlayerMenuToggle ~= false,
+        showBadgeTooltip = saved.showBadgeTooltip ~= false,
         showMinimapButton = saved.showMinimapButton ~= false,
         showLevelUpBanner = showLevelUpBanner ~= false,
         bannerColor = LoadBannerColor(saved),
@@ -139,9 +135,9 @@ end
 
 function addon.Refresh()
     local level, xp, requiredXP = ReadCharacterProgress()
-    local progressByMethod, unavailableReason, earnedXP = addon.Calculate(level, xp, requiredXP)
+    local rewardProgress, unavailableReason, earnedXP = addon.Calculate(level, xp, requiredXP)
     local settings = addon.settings
-    local progress = progressByMethod[settings.method]
+    local progress = settings.method == "reward" and rewardProgress or nil
     addon.UpdateLevelUpCelebration(settings.method, progress, earnedXP, level)
     local showPercent = settings.displayMode == "percent"
     local badgeText
@@ -151,12 +147,13 @@ function addon.Refresh()
     end
     local sizePercent = GetTextSizePercent(badgeText)
     local method = labels[settings.method]
-    local frameStatus = addon.RefreshPlayerFrame(level, progress, method, badgeText, sizePercent)
+    local frameStatus = addon.RefreshPlayerFrame(badgeText, sizePercent)
+    addon.RefreshPlayerFrameTooltip(level, rewardProgress)
     local barStatus = addon.RefreshExperienceBar(method)
     if barStatus then
         frameStatus = frameStatus and (frameStatus .. " " .. barStatus) or barStatus
     end
-    addon.RefreshSettings(level, progressByMethod, earnedXP, progressMessages[unavailableReason], frameStatus, sizePercent)
+    addon.RefreshSettings(level, rewardProgress, earnedXP, progressMessages[unavailableReason], frameStatus, sizePercent)
 end
 
 local refreshQueued = false
@@ -171,11 +168,10 @@ function addon.QueueRefresh()
 end
 
 function addon.SetMethod(method)
-    addon.settings.method = method
-    if method ~= "actual" then
-        addon.settings.lastCalculatedMethod = method
+    if labels[method] then
+        addon.settings.method = method
+        addon.Refresh()
     end
-    addon.Refresh()
 end
 
 function addon.SetPrecision(precision)
@@ -194,6 +190,11 @@ end
 
 function addon.SetPlayerMenuToggleShown(enabled)
     addon.settings.showPlayerMenuToggle = enabled == true
+    addon.Refresh()
+end
+
+function addon.SetBadgeTooltipShown(enabled)
+    addon.settings.showBadgeTooltip = enabled == true
     addon.Refresh()
 end
 
@@ -290,7 +291,7 @@ events:SetScript("OnEvent", function(self, event, unit)
         addon.Refresh()
         local version = C_AddOns.GetAddOnMetadata(addonName, "Version")
         if addon.settings.showSettingsHint and version and addon.settings.lastAnnouncedVersion ~= version then
-            print("Use /truelevel or /tl to open TrueLevel settings.")
+            print("Use /truelevel or /tl to open TrueLevel settings. You can disable this reminder there.")
             addon.settings.lastAnnouncedVersion = version
         end
     elseif event == "PLAYER_XP_UPDATE" then
