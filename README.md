@@ -44,7 +44,7 @@ Icy Veins tracked players leveling from 1 to 60 between November 4 and December 
 
 ![Linear, Reward-Adjusted and observed playtime progression by actual character level](docs/leveling-progression.svg)
 
-Filled teal dots show published rounded percentages. Open dots estimate percentages from the article’s rounded hours remaining. [Source data](docs/data/icy-veins-leveling.json)
+Filled teal dots show published rounded percentages. Open dots estimate percentages from the article’s rounded hours remaining.
 
 | At the start of actual level | Reward-Adjusted | Observed playtime |
 | ---: | ---: | ---: |
