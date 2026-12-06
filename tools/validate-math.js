@@ -335,7 +335,7 @@ function report(dataset, cumulativeXP, curves, raw, probe) {
         "- Scaling the entire monster and quest series by different constants preserved progression. Synthetic proportional reward curves produced identical normalized results at all five weights. The exact reference checked these properties independently of the Lua production cases.",
         "- The audit found that 0.7.17 assumed valid bundled rewards. Missing values could cause a Lua error, and zero rewards could lead to division by zero and non-finite progress. The calculation now withholds Reward-Adjusted Level when the bundled reward data is invalid and still computes Raw XP. Invalid base XP requirements withhold both calculations. A positive fractional median remains valid. The bundled values, formulas and 50/50 weighting are the same.",
         "",
-        "Run \x60node tools/validate-math.js\x60 to validate and regenerate this document and chart, or add \x60--check\x60 to verify they are current. See the [README](../README.md) for interpreter options, the [Lua checks](../tests/math-probe.lua), and the [production mathematics](../TrueLevel/Progression.lua).",
+        "From the repository root, run \x60node tools/validate-math.js\x60 with Node.js 18+ and a local Lua interpreter. Add \x60--check\x60 to verify the generated README section, charts and report without writing them. Set \x60TRUELEVEL_LUA\x60 to the Lua executable path if needed or supply a compatible local \x60lua.vm.js\x60 via \x60TRUELEVEL_LUA_VM\x60. The validator uses bundled data and runs offline. [Lua checks](../tests/math-probe.lua) · [Production mathematics](../TrueLevel/Progression.lua)",
         "",
     ].join("\n");
 }

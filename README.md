@@ -1,81 +1,75 @@
 # TrueLevel for WoW Forever
 
-TrueLevel displays progress toward actual level 60 as a level or percentage. It can replace the player frame badge, track the next milestone on the XP bar, and celebrate milestones.
-
-## Install and use
-
-Copy the `TrueLevel` folder into `_forever_/Interface/AddOns/` so that `TrueLevel.toc` is directly inside it. If WoW is open, type `/reload`. Type `/tl` or `/truelevel` to open settings and select a method under **Active method**. **Actual level** keeps the standard badge and XP bar.
-
-The settings table shows calculated levels and progression percentages to two decimals. The badge uses its saved precision, which starts at zero decimals. The chat reminder starts enabled.
-
-The defaults select **Reward-adjusted level** and **Level** under **Active progress type**, with the banner and minimap button enabled. **Active progress type** applies to the player frame badge, XP bar and banner, including the preview. Under **Player frame level badge**, clear **Show level toggle in right-click menu** to hide TrueLevel's action from the player frame menu.
-
-The XP bar automatically follows **Active method**. The game controls the bar's frame, dividers, artwork, and hover behavior. The rested XP marker and shading use the amount of rested XP measured from your current TrueLevel progress. Rested XP beyond the current interval follows the client's overflow behavior.
+TrueLevel shows your progress to level 60 as a level or percentage.
 
 <!-- BEGIN GENERATED LEVELING COMPARISON -->
 
-## What a TrueLevel means
+**Reward-Adjusted Level** accounts for higher-level monsters and quests awarding more XP. It measures progress using two curves, one based on monster kill XP and one based on median quest XP, and gives each a 50% weight. At the start of actual level 42, you’re **50.1%** of the way to 60, which displays as **TrueLevel 30** with zero decimals. [How the model works](#mathematical-model)
 
-At the start of actual level 30, the Reward-adjusted method puts you at **26.9%** of the journey, or about **TrueLevel 17**. At the start of level 42, it puts you at **50.1%**.
+## Actual level to TrueLevel
 
-### Actual level to TrueLevel
+These values are calculated at the start of each actual level and rounded down to match the addon’s whole-number display. Progress continues as you earn XP within each level.
 
-Each value uses the bundled 50/50 monster and quest curves at the start of the actual level, with zero XP earned in that level. The table rounds to the nearest integer. Progress continues as you earn XP between levels.
+<details>
+<summary>View all 60 levels</summary>
 
 | Actual level | TrueLevel | Actual level | TrueLevel | Actual level | TrueLevel |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1 | 21 | 10 | 41 | 29 |
-| 2 | 1 | 22 | 10 | 42 | 31 |
-| 3 | 1 | 23 | 11 | 43 | 32 |
-| 4 | 2 | 24 | 12 | 44 | 33 |
-| 5 | 2 | 25 | 12 | 45 | 35 |
+| 1 | 1 | 21 | 9 | 41 | 29 |
+| 2 | 1 | 22 | 10 | 42 | 30 |
+| 3 | 1 | 23 | 11 | 43 | 31 |
+| 4 | 1 | 24 | 11 | 44 | 33 |
+| 5 | 1 | 25 | 12 | 45 | 34 |
 | 6 | 2 | 26 | 13 | 46 | 36 |
-| 7 | 2 | 27 | 14 | 47 | 38 |
-| 8 | 3 | 28 | 15 | 48 | 39 |
-| 9 | 3 | 29 | 16 | 49 | 41 |
-| 10 | 3 | 30 | 17 | 50 | 42 |
-| 11 | 4 | 31 | 18 | 51 | 44 |
-| 12 | 4 | 32 | 19 | 52 | 46 |
-| 13 | 5 | 33 | 20 | 53 | 47 |
-| 14 | 5 | 34 | 21 | 54 | 49 |
-| 15 | 6 | 35 | 22 | 55 | 50 |
-| 16 | 6 | 36 | 23 | 56 | 52 |
+| 7 | 2 | 27 | 13 | 47 | 37 |
+| 8 | 2 | 28 | 14 | 48 | 39 |
+| 9 | 3 | 29 | 15 | 49 | 40 |
+| 10 | 3 | 30 | 16 | 50 | 42 |
+| 11 | 3 | 31 | 17 | 51 | 43 |
+| 12 | 4 | 32 | 18 | 52 | 45 |
+| 13 | 4 | 33 | 19 | 53 | 47 |
+| 14 | 5 | 34 | 20 | 54 | 48 |
+| 15 | 5 | 35 | 21 | 55 | 50 |
+| 16 | 6 | 36 | 22 | 56 | 52 |
 | 17 | 7 | 37 | 24 | 57 | 54 |
-| 18 | 8 | 38 | 25 | 58 | 56 |
-| 19 | 8 | 39 | 27 | 59 | 58 |
-| 20 | 9 | 40 | 28 | 60 | 60 |
+| 18 | 7 | 38 | 25 | 58 | 56 |
+| 19 | 8 | 39 | 26 | 59 | 58 |
+| 20 | 8 | 40 | 27 | 60 | 60 |
 
-### Compared with observed playtime
+</details>
 
-Icy Veins followed players from level 1 to 60 through its app between November 4 and December 2, 2026. TrueLevel uses only static XP requirements and monster and quest rewards. The `/played` series is an independent comparison. [Icy Veins analysis](https://www.icy-veins.com/wow-forever/news/level-30-in-wow-forever-youre-not-even-a-quarter-of-the-way-to-60/)
+## Compared with observed playtime
 
-![Linear, Reward-adjusted and observed playtime progression by actual character level](docs/leveling-progression.svg)
+Icy Veins tracked players leveling from 1 to 60 between November 4 and December 2, 2026. Its **177-hour distribution across levels** is the basis for this comparison. The separately reported **187 hours** is the median total playtime per character. TrueLevel uses playtime only as an independent comparison. [Icy Veins analysis](https://www.icy-veins.com/wow-forever/news/level-30-in-wow-forever-youre-not-even-a-quarter-of-the-way-to-60/)
 
-Filled teal dots show the published rounded percentages. Open dots estimate the share from rounded hours remaining and the **177-hour aggregate** where a tooltip gives no numeric percentage. The dashed teal line connects the level-start points. Levels 1 and 60 anchor the curve at 0% and 100%. [Source data](docs/data/icy-veins-leveling.json)
+![Linear, Reward-Adjusted and observed playtime progression by actual character level](docs/leveling-progression.svg)
 
-| At the start of actual level | Reward-adjusted progress | Observed playtime share |
+Filled teal dots show published rounded percentages. Open dots estimate percentages from the article’s rounded hours remaining. [Source data](docs/data/icy-veins-leveling.json)
+
+| At the start of actual level | Reward-Adjusted | Observed playtime |
 | ---: | ---: | ---: |
 | 20 | 13.2% | 10% |
 | 30 | 26.9% | 24% |
 | 40 | 45.7% | 44% |
 | 50 | 70.1% | 70% |
-| 60 | 100.0% | 100% |
+| 60 | 100% | 100% |
 
-| Milestone | Actual level in TrueLevel model | Actual level in playtime data |
+| Progress reached | Actual level in TrueLevel | Actual level in playtime data |
 | ---: | ---: | ---: |
 | 25% | 28.87 | ≈31.0 |
 | 50% | 41.95 | ≈42.3 |
 | 75% | 51.83 | ≈51.7 |
 
-Decimals describe how far into an actual level the crossing falls. The TrueLevel column uses the first qualifying whole XP. Playtime crossings are interpolated between rounded level-start points.
+Decimal values show how far into an actual level the crossing falls. The playtime crossings are interpolated from rounded observations.
 
-Reward-adjusted progress follows the observed distribution closely at several milestones, especially levels 40 and 50. Both put halfway around actual level 42. The agreement supports the model as a group-level measure of progression. Predicting an individual’s playtime would require separate evidence and would depend on downtime, professions, class and leveling strategy. The sample covers app users who reached 60 during the launch window, and the article provides no sample size or breakdown by class or route.
-
-The **187-hour median** describes total `/played` per character. The **177-hour distribution** summarizes time across levels. The observed progression shares use that level distribution alone.
+Both curves put halfway around actual level 42, and they agree closely at levels 40 and 50. That supports the model as a measure of progression for the sampled group. Predicting an individual’s playtime would require separate evidence. Downtime, professions, class and leveling strategy all affect time played, and the sample covers app users who reached 60 during the launch window.
 
 <!-- END GENERATED LEVELING COMPARISON -->
 
 ## Mathematical model
+
+<details>
+<summary>Formulas, XP thresholds, and data sources</summary>
 
 ### Shared inputs
 
@@ -89,16 +83,6 @@ The **187-hour median** describes total `/played` per character. The **177-hour 
 | `Q(i)` | Median base reward for eligible quests of quest level `i` |
 | `F` | Fraction of the current level completed, `x / X(L)` for `L < 60` |
 | `P` | Normalized progression for the selected method, from 0 to 1 |
-
-### Raw XP Level
-
-Every earned XP point has the same value. `T` is the total required XP, `E` is earned XP including the current level, and the relative size of a full actual level is `X(i) / T` of total progress.
-
-```text
-T = sum(i = 1..59, X(i)) = 4,084,700 XP
-E(L, x) = sum(i = 1..L−1, X(i)) + x
-P_raw = E / T
-```
 
 ### Reward-Adjusted Level
 
@@ -121,6 +105,16 @@ P_reward = (P_monster + P_quest) / 2
 ```
 
 TrueLevel averages **after** normalizing each path. The weights represent equal influence on the displayed progression. If every award in one path is multiplied by a constant, the factor cancels in that path's normalization. If the two reward series are proportional across all actual levels, the normalized paths are identical and every blend gives the same answer. The bundled reward series are not proportional. [Weighting analysis](docs/math-validation.md#weighting-sensitivity)
+
+### Raw XP Level
+
+Every earned XP point has the same value. `T` is the total required XP, `E` is earned XP including the current level, and the relative size of a full actual level is `X(i) / T` of total progress.
+
+```text
+T = sum(i = 1..59, X(i)) = 4,084,700 XP
+E(L, x) = sum(i = 1..L−1, X(i)) + x
+P_raw = E / T
+```
 
 ### Display, milestones and edge cases
 
@@ -153,12 +147,8 @@ Unavailable or out-of-range live XP withholds the calculated rows between the en
 
 The model is deterministic at a given level and XP balance. Bonuses change the XP earned while the reference curves use base rewards. Reward-adjusted progress measures a share of the reference curves. It does not estimate playtime or show what fraction of XP a player gained from kills or quests.
 
-## Reproduce the validation
-
-From the repository root, run `node tools/validate-math.js` with Node.js 18+ and a local Lua interpreter. Set `TRUELEVEL_LUA` to the executable path if it is named something other than `lua`. An existing compatible local `lua.vm.js` can be supplied through `TRUELEVEL_LUA_VM`. Add `--check` to verify the generated files without writing them. The run reads the bundled data and needs no network access.
-
-The validator compares the production Lua with an exact rational reference, checks every whole-XP state, and regenerates the README tables, charts and analysis. The playtime comparison uses a local copy of the published numeric observations. [Validation script](tools/validate-math.js) · [Automated Lua tests](tests/math-probe.lua) · [Complete numerical results](docs/math-validation.md) · [Weighting chart](docs/weighting-curves.svg)
+</details>
 
 ## Licensing
 
-Original code and artwork are licensed under GNU GPL version 3 only. Polestar licenses its quest table under GPLv3. The license and attribution files document the remaining data-rights questions. [GPLv3 license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+Original code and artwork are licensed under GNU GPL version 3 only. [GPLv3 license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)

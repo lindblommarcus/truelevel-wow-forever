@@ -97,14 +97,16 @@ function renderChart(reward, observed) {
 
 function levelingComparison(samples, rewardPositionAtPercent) {
     const reward = samples.filter(([, xp]) => Number(xp) === 0)
-        .map(([level, , , , progress]) => ({ level: Number(level), percent: 100 * Number(progress) }));
+        .map(([level, , , , progress, , , wholeLevel]) => ({
+            level: Number(level), percent: 100 * Number(progress), wholeLevel: Number(wholeLevel),
+        }));
     assert.equal(reward.length, 60);
     assert(reward.every(({ level }, index) => level === index + 1));
     const observed = observedProgress(reward.length);
-    const rewardPercent = level => reward[level - 1].percent.toFixed(1) + "%";
-    const roundedLevel = level => Math.round(1 + (reward.length - 1) * reward[level - 1].percent / 100);
+    const rewardPercent = level => reward[level - 1].percent.toFixed(1).replace(/\.0$/, "") + "%";
+    const displayedLevel = level => reward[level - 1].wholeLevel;
     const mapping = Array.from({ length: 20 }, (_, i) =>
-        "| " + [i + 1, i + 21, i + 41].flatMap(level => [level, roundedLevel(level)]).join(" | ") + " |");
+        "| " + [i + 1, i + 21, i + 41].flatMap(level => [level, displayedLevel(level)]).join(" | ") + " |");
     const checkpoints = [20, 30, 40, 50, 60].map(level =>
         `| ${level} | ${rewardPercent(level)} | ${observed[level - 1].percent}% |`);
     const crossings = [25, 50, 75].map(percent =>
@@ -113,39 +115,40 @@ function levelingComparison(samples, rewardPositionAtPercent) {
 
     return {
         markdown: [
-            "## What a TrueLevel means",
+            `**Reward-Adjusted Level** accounts for higher-level monsters and quests awarding more XP. It measures progress using two curves, one based on monster kill XP and one based on median quest XP, and gives each a 50% weight. At the start of actual level 42, you’re **${rewardPercent(42)}** of the way to 60, which displays as **TrueLevel ${displayedLevel(42)}** with zero decimals. [How the model works](#mathematical-model)`,
             "",
-            `At the start of actual level 30, the Reward-adjusted method puts you at **${rewardPercent(30)}** of the journey, or about **TrueLevel ${roundedLevel(30)}**. At the start of level 42, it puts you at **${rewardPercent(42)}**.`,
+            "## Actual level to TrueLevel",
             "",
-            "### Actual level to TrueLevel",
+            "These values are calculated at the start of each actual level and rounded down to match the addon’s whole-number display. Progress continues as you earn XP within each level.",
             "",
-            "Each value uses the bundled 50/50 monster and quest curves at the start of the actual level, with zero XP earned in that level. The table rounds to the nearest integer. Progress continues as you earn XP between levels.",
+            "<details>",
+            "<summary>View all 60 levels</summary>",
             "",
             "| Actual level | TrueLevel | Actual level | TrueLevel | Actual level | TrueLevel |",
             "| ---: | ---: | ---: | ---: | ---: | ---: |",
             ...mapping,
             "",
-            "### Compared with observed playtime",
+            "</details>",
             "",
-            `Icy Veins followed players from level 1 to 60 through its app between November 4 and December 2, 2026. TrueLevel uses only static XP requirements and monster and quest rewards. The \`/played\` series is an independent comparison. [Icy Veins analysis](${source.url})`,
+            "## Compared with observed playtime",
             "",
-            `![Linear, Reward-adjusted and observed playtime progression by actual character level](${chartPath})`,
+            `Icy Veins tracked players leveling from 1 to 60 between November 4 and December 2, 2026. Its **${aggregateDistributionHours}-hour distribution across levels** is the basis for this comparison. The separately reported **${medianCharacterHours} hours** is the median total playtime per character. TrueLevel uses playtime only as an independent comparison. [Icy Veins analysis](${source.url})`,
             "",
-            `Filled teal dots show the published rounded percentages. Open dots estimate the share from rounded hours remaining and the **${aggregateDistributionHours}-hour aggregate** where a tooltip gives no numeric percentage. The dashed teal line connects the level-start points. Levels 1 and 60 anchor the curve at 0% and 100%. [Source data](docs/data/icy-veins-leveling.json)`,
+            `![Linear, Reward-Adjusted and observed playtime progression by actual character level](${chartPath})`,
             "",
-            "| At the start of actual level | Reward-adjusted progress | Observed playtime share |",
+            "Filled teal dots show published rounded percentages. Open dots estimate percentages from the article’s rounded hours remaining. [Source data](docs/data/icy-veins-leveling.json)",
+            "",
+            "| At the start of actual level | Reward-Adjusted | Observed playtime |",
             "| ---: | ---: | ---: |",
             ...checkpoints,
             "",
-            "| Milestone | Actual level in TrueLevel model | Actual level in playtime data |",
+            "| Progress reached | Actual level in TrueLevel | Actual level in playtime data |",
             "| ---: | ---: | ---: |",
             ...crossings,
             "",
-            "Decimals describe how far into an actual level the crossing falls. The TrueLevel column uses the first qualifying whole XP. Playtime crossings are interpolated between rounded level-start points.",
+            "Decimal values show how far into an actual level the crossing falls. The playtime crossings are interpolated from rounded observations.",
             "",
-            "Reward-adjusted progress follows the observed distribution closely at several milestones, especially levels 40 and 50. Both put halfway around actual level 42. The agreement supports the model as a group-level measure of progression. Predicting an individual’s playtime would require separate evidence and would depend on downtime, professions, class and leveling strategy. The sample covers app users who reached 60 during the launch window, and the article provides no sample size or breakdown by class or route.",
-            "",
-            `The **${medianCharacterHours}-hour median** describes total \`/played\` per character. The **${aggregateDistributionHours}-hour distribution** summarizes time across levels. The observed progression shares use that level distribution alone.`,
+            "Both curves put halfway around actual level 42, and they agree closely at levels 40 and 50. That supports the model as a measure of progression for the sampled group. Predicting an individual’s playtime would require separate evidence. Downtime, professions, class and leveling strategy all affect time played, and the sample covers app users who reached 60 during the launch window.",
         ].join("\n"),
         chart: renderChart(reward, observed),
     };
