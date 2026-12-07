@@ -61,12 +61,12 @@ local function RefreshTooltip(force)
             value = tooltipProgress and addon.FormatLevel(tooltipProgress, settings.precision) or "—"
         end
     end
-    tooltip:AddDoubleLine(name, value, 1, 0.82, 0, 1, 1, 1)
     local left, right = tooltip.TextLeft1, tooltip.TextRight1
     if left and right then
         left:SetFontObject(GameTooltipText)
         right:SetFontObject(GameTooltipText)
     end
+    tooltip:AddDoubleLine(name, value, 1, 0.82, 0, 1, 1, 1)
     tooltip:Show()
 end
 
