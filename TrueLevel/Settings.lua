@@ -19,7 +19,7 @@ local bannerSizeLabel, bannerSizeSlider, bannerSizeValue
 
 local githubURL = "https://github.com/lindblommarcus/truelevel-wow-forever"
 local rewardExplanation = {
-    "Adjusts your level based on how much XP monsters and quests reward at each level. Each TrueLevel represents the same share of reward-adjusted progress.",
+    "Adjusts your level based on how much XP monsters and quests reward at each level. Each TrueLevel is the same size.",
     "Reaching TrueLevel 30 puts you at about actual level 41.6, or about 50% of the way to level 60.",
     "Visit TrueLevel on GitHub for more details.",
 }

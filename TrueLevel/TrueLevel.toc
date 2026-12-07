@@ -2,7 +2,7 @@
 ## Title: TrueLevel
 ## Author: Smörgås
 ## Notes: Track Reward-Adjusted Progression To Level 60 In WoW Forever.
-## Version: 0.7.37
+## Version: 0.7.38
 ## X-License: GPL-3.0-only
 ## SavedVariables: TrueLevelDB
 
