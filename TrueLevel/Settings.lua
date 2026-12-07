@@ -17,9 +17,11 @@ local levelUpLabel, levelUpCheckbox, levelUpPreview, levelUpReset
 local bannerColorLabel, bannerColorButton, bannerSwatch
 local bannerSizeLabel, bannerSizeSlider, bannerSizeValue
 
+local githubURL = "https://github.com/lindblommarcus/truelevel-wow-forever"
 local rewardExplanation = {
-    "Adjusts your level based on how much XP monsters and quests reward at each level.",
-    "For example, reaching regular level 42 puts you at about TrueLevel 30.6, or 50% of the way to level 60.",
+    "Adjusts your level based on how much XP monsters and quests reward at each level. Each TrueLevel represents the same share of reward-adjusted progress.",
+    "Reaching TrueLevel 30 puts you at about actual level 41.6, or about 50% of the way to level 60.",
+    "Visit TrueLevel on GitHub for more details.",
 }
 
 local function CreateLabel(parent, text, font)
@@ -29,6 +31,34 @@ local function CreateLabel(parent, text, font)
     end
     label:SetText(text)
     return label
+end
+
+local function CreateGitHubLinkDialog(parent, anchor, width)
+    local dialog = CreateFrame("Frame", nil, parent, "BasicFrameTemplateWithInset")
+    dialog:Hide()
+    dialog:SetSize(width, 92)
+    dialog:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 8)
+    dialog:SetFrameLevel(parent:GetFrameLevel() + 10)
+    dialog:EnableMouse(true)
+    dialog.TitleText:SetText("GitHub")
+
+    local instructions = CreateLabel(dialog, "Copy this link to open the README.", GameFontHighlightSmall)
+    instructions:SetPoint("TOPLEFT", 16, -32)
+
+    local link = CreateFrame("EditBox", nil, dialog, "InputBoxTemplate")
+    link:SetSize(width - 40, 24)
+    link:SetPoint("TOPLEFT", instructions, "BOTTOMLEFT", 4, -8)
+    link:SetAutoFocus(false)
+    link:SetScript("OnEscapePressed", function() dialog:Hide() end)
+    link:SetScript("OnEnterPressed", function() dialog:Hide() end)
+    dialog:SetScript("OnShow", function()
+        link:SetText(githubURL)
+        link:SetFocus()
+        link:HighlightText()
+    end)
+    dialog:SetScript("OnHide", function() link:ClearFocus() end)
+    parent:HookScript("OnHide", function() dialog:Hide() end)
+    return dialog
 end
 
 local function CreateRadio(parent, label, onClick)
@@ -308,6 +338,13 @@ local function CreateWindow()
     resetAll:SetScript("OnClick", function()
         StaticPopup_ShowGenericConfirmation("Restore all TrueLevel settings to their defaults?", addon.ResetAllSettings)
     end)
+
+    local github = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+    github:SetSize(72, 24)
+    github:SetPoint("LEFT", resetAll, "RIGHT", 8, 0)
+    github:SetText("GitHub")
+    local githubDialog = CreateGitHubLinkDialog(window, resetAll, width - 2 * left)
+    github:SetScript("OnClick", function() githubDialog:SetShown(not githubDialog:IsShown()) end)
 
     local credit = CreateLabel(window, "Made by Smörgås", GameFontHighlightSmall)
     credit:SetPoint("BOTTOMRIGHT", -23, 16)
